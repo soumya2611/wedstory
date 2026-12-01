@@ -539,8 +539,8 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
               );
             }}
             className={`px-3.5 py-2 text-xs font-sans tracking-[1px] border rounded-lg transition cursor-pointer flex items-center space-x-1.5 ${config.colorMode === 'light'
-                ? 'border-amber-400/50 bg-amber-50 text-amber-950 hover:bg-amber-100 font-semibold'
-                : 'border-gold-500/35 bg-stone-900/80 text-gold-200 hover:border-gold-400'
+              ? 'border-amber-400/50 bg-amber-50 text-amber-950 hover:bg-amber-100 font-semibold'
+              : 'border-gold-500/35 bg-stone-900/80 text-gold-200 hover:border-gold-400'
               }`}
             title="Toggle Invitation Website between Dark and Light theme"
           >
@@ -580,8 +580,8 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`w-full text-left p-3.5 rounded-xl border font-sans text-sm tracking-[0.5px] transition duration-300 flex items-center space-x-3 cursor-pointer ${activeTab === tab.id
-                  ? 'bg-gradient-to-r from-gold-600/20 to-gold-500/10 border-gold-500 text-gold-200 shadow-[0_0_15px_rgba(197,168,80,0.1)]'
-                  : 'bg-stone-900/40 border-stone-800/30 hover:border-gold-800/40 hover:bg-stone-900/60 text-stone-400'
+                ? 'bg-gradient-to-r from-gold-600/20 to-gold-500/10 border-gold-500 text-gold-200 shadow-[0_0_15px_rgba(197,168,80,0.1)]'
+                : 'bg-stone-900/40 border-stone-800/30 hover:border-gold-800/40 hover:bg-stone-900/60 text-stone-400'
                 }`}
             >
               <span>{tab.icon}</span>
@@ -1187,8 +1187,8 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
                         type="button"
                         onClick={() => handleTextChange('colorMode', 'dark')}
                         className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-center space-x-3 ${config.colorMode !== 'light'
-                            ? 'border-gold-400 bg-gold-500/10 text-gold-100'
-                            : 'border-gold-900/20 bg-stone-950/50 text-stone-300 hover:border-gold-600/40'
+                          ? 'border-gold-400 bg-gold-500/10 text-gold-100'
+                          : 'border-gold-900/20 bg-stone-950/50 text-stone-300 hover:border-gold-600/40'
                           }`}
                       >
                         <span className="w-7 h-7 rounded-full bg-stone-950 border border-gold-500/40 flex items-center justify-center text-sm">🌙</span>
@@ -1201,8 +1201,8 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
                         type="button"
                         onClick={() => handleTextChange('colorMode', 'light')}
                         className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-center space-x-3 ${config.colorMode === 'light'
-                            ? 'border-gold-400 bg-gold-500/10 text-gold-100'
-                            : 'border-gold-900/20 bg-stone-950/50 text-stone-300 hover:border-gold-600/40'
+                          ? 'border-gold-400 bg-gold-500/10 text-gold-100'
+                          : 'border-gold-900/20 bg-stone-950/50 text-stone-300 hover:border-gold-600/40'
                           }`}
                       >
                         <span className="w-7 h-7 rounded-full bg-[#faf4e8] border border-amber-500/40 flex items-center justify-center text-sm">☀️</span>
@@ -1233,8 +1233,8 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
                               }))
                             }
                             className={`flex items-center space-x-3 p-3 rounded-xl border text-left transition cursor-pointer ${isSelected
-                                ? 'border-gold-400 bg-gold-500/10 text-gold-100'
-                                : 'border-gold-900/20 bg-stone-950/50 text-stone-300 hover:border-gold-600/40'
+                              ? 'border-gold-400 bg-gold-500/10 text-gold-100'
+                              : 'border-gold-900/20 bg-stone-950/50 text-stone-300 hover:border-gold-600/40'
                               }`}
                           >
                             <span
@@ -1987,9 +1987,9 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
       {/* Floating Toast Notification */}
       {toast && (
         <div className={`fixed bottom-6 left-6 z-55 max-w-sm p-4 rounded-xl border shadow-2xl transition duration-500 animate-slide-in ${toast.type === 'success' ? 'bg-stone-900 border-green-800 text-green-300' :
-            toast.type === 'warning' ? 'bg-stone-900 border-amber-800 text-amber-300' :
-              toast.type === 'info' ? 'bg-stone-900 border-blue-800 text-blue-300' :
-                'bg-stone-900 border-red-800 text-red-300'
+          toast.type === 'warning' ? 'bg-stone-900 border-amber-800 text-amber-300' :
+            toast.type === 'info' ? 'bg-stone-900 border-blue-800 text-blue-300' :
+              'bg-stone-900 border-red-800 text-red-300'
           }`}>
           <div className="flex items-center space-x-2 text-xs font-sans tracking-[0.5px] uppercase font-bold">
             <span>{toast.type === 'success' ? '✅' : toast.type === 'warning' ? '⚠️' : toast.type === 'info' ? 'ℹ️' : '❌'}</span>
