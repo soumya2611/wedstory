@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/exhaustive-deps */
 import { useState, useEffect } from 'react';
 import ScratchCard from './ui/ScratchCard';
 
@@ -91,73 +90,85 @@ const Confetti = () => {
   );
 };
 
+const calculateTimeLeft = (targetDate) => {
+  const difference = +new Date(targetDate || "2026-07-04T17:00:00") - +new Date();
+  if (difference > 0) {
+    return {
+      days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+      hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+      minutes: Math.floor((difference / 1000 / 60) % 60),
+      seconds: Math.floor((difference / 1000) % 60),
+    };
+  }
+  return { days: 0, hours: 0, minutes: 0, seconds: 0 };
+};
+
+const getWeddingWeekday = (weddingDate, formattedDate) => {
+  if (weddingDate) {
+    const parsed = new Date(weddingDate);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
+    }
+  }
+  if (formattedDate && typeof formattedDate === 'string') {
+    const dayMatch = formattedDate.match(/^(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i);
+    if (dayMatch) {
+      return dayMatch[1].toUpperCase();
+    }
+  }
+  return 'AUSPICIOUS DAY';
+};
+
 // Stateful Countdown Timer to the Wedding Date
 const CountdownTimer = ({ targetDate }) => {
-  const calculateTimeLeft = () => {
-    const difference = +new Date(targetDate || "2026-07-04T17:00:00") - +new Date();
-    let timeLeft;
-
-    if (difference > 0) {
-      timeLeft = {
-        days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-        minutes: Math.floor((difference / 1000 / 60) % 60),
-        seconds: Math.floor((difference / 1000) % 60),
-      };
-    } else {
-      timeLeft = { days: 0, hours: 0, minutes: 0, seconds: 0 };
-    }
-    return timeLeft;
-  };
-
-  const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
+  const [timeLeft, setTimeLeft] = useState(() => calculateTimeLeft(targetDate));
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setTimeLeft(calculateTimeLeft());
+      setTimeLeft(calculateTimeLeft(targetDate));
     }, 1000);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [targetDate]);
 
   return (
     <div className="flex justify-center items-center gap-3 mt-6 animate-scale-in max-w-xs sm:max-w-md mx-auto">
       {/* DAYS */}
-      <div className="flex flex-col items-center p-2.5 sm:p-3 rounded-lg border border-gold-800/30 bg-stone-950/70 min-w-[55px] sm:min-w-[70px] shadow-md">
-        <span className="text-xl sm:text-3xl font-serif font-bold text-gold-200">
+      <div className="flex flex-col items-center p-2.5 sm:p-3.5 rounded-xl border border-gold-500/30 bg-stone-950/80 backdrop-blur-md min-w-[58px] sm:min-w-[74px] shadow-[0_6px_20px_rgba(0,0,0,0.45)]">
+        <span className="text-xl sm:text-3xl font-serif font-bold text-gold-100">
           {String(timeLeft.days).padStart(2, '0')}
         </span>
-        <span className="text-[7.5px] sm:text-[9px] font-sans tracking-[0.5px] sm:tracking-[1px] uppercase text-stone-400 mt-1 font-semibold">Days</span>
+        <span className="text-[7.5px] sm:text-[9px] font-sans tracking-[0.5px] sm:tracking-[1.5px] uppercase text-gold-400/80 mt-1 font-semibold">Days</span>
       </div>
 
-      <span className="text-md sm:text-xl text-gold-500 font-bold -translate-y-1 sm:-translate-y-2 animate-pulse">:</span>
+      <span className="text-md sm:text-xl text-gold-400 font-bold -translate-y-1 sm:-translate-y-2 animate-pulse">:</span>
 
       {/* HOURS */}
-      <div className="flex flex-col items-center p-2.5 sm:p-3 rounded-lg border border-gold-800/30 bg-stone-950/70 min-w-[55px] sm:min-w-[70px] shadow-md">
-        <span className="text-xl sm:text-3xl font-serif font-bold text-gold-200">
+      <div className="flex flex-col items-center p-2.5 sm:p-3.5 rounded-xl border border-gold-500/30 bg-stone-950/80 backdrop-blur-md min-w-[58px] sm:min-w-[74px] shadow-[0_6px_20px_rgba(0,0,0,0.45)]">
+        <span className="text-xl sm:text-3xl font-serif font-bold text-gold-100">
           {String(timeLeft.hours).padStart(2, '0')}
         </span>
-        <span className="text-[7.5px] sm:text-[9px] font-sans tracking-[0.5px] sm:tracking-[1px] uppercase text-stone-400 mt-1 font-semibold">Hours</span>
+        <span className="text-[7.5px] sm:text-[9px] font-sans tracking-[0.5px] sm:tracking-[1.5px] uppercase text-gold-400/80 mt-1 font-semibold">Hours</span>
       </div>
 
-      <span className="text-md sm:text-xl text-gold-500 font-bold -translate-y-1 sm:-translate-y-2 animate-pulse">:</span>
+      <span className="text-md sm:text-xl text-gold-400 font-bold -translate-y-1 sm:-translate-y-2 animate-pulse">:</span>
 
       {/* MINUTES */}
-      <div className="flex flex-col items-center p-2.5 sm:p-3 rounded-lg border border-gold-800/30 bg-stone-950/70 min-w-[55px] sm:min-w-[70px] shadow-md">
-        <span className="text-xl sm:text-3xl font-serif font-bold text-gold-200">
+      <div className="flex flex-col items-center p-2.5 sm:p-3.5 rounded-xl border border-gold-500/30 bg-stone-950/80 backdrop-blur-md min-w-[58px] sm:min-w-[74px] shadow-[0_6px_20px_rgba(0,0,0,0.45)]">
+        <span className="text-xl sm:text-3xl font-serif font-bold text-gold-100">
           {String(timeLeft.minutes).padStart(2, '0')}
         </span>
-        <span className="text-[7.5px] sm:text-[9px] font-sans tracking-[0.5px] sm:tracking-[1px] uppercase text-stone-400 mt-1 font-semibold">Mins</span>
+        <span className="text-[7.5px] sm:text-[9px] font-sans tracking-[0.5px] sm:tracking-[1.5px] uppercase text-gold-400/80 mt-1 font-semibold">Mins</span>
       </div>
 
-      <span className="text-md sm:text-xl text-gold-500 font-bold -translate-y-1 sm:-translate-y-2 animate-pulse">:</span>
+      <span className="text-md sm:text-xl text-gold-400 font-bold -translate-y-1 sm:-translate-y-2 animate-pulse">:</span>
 
       {/* SECONDS */}
-      <div className="flex flex-col items-center p-2.5 sm:p-3 rounded-lg border border-gold-800/30 bg-stone-950/70 min-w-[55px] sm:min-w-[70px] shadow-md">
-        <span className="text-xl sm:text-3xl font-serif font-bold text-gold-200">
+      <div className="flex flex-col items-center p-2.5 sm:p-3.5 rounded-xl border border-gold-500/30 bg-stone-950/80 backdrop-blur-md min-w-[58px] sm:min-w-[74px] shadow-[0_6px_20px_rgba(0,0,0,0.45)]">
+        <span className="text-xl sm:text-3xl font-serif font-bold text-gold-100">
           {String(timeLeft.seconds).padStart(2, '0')}
         </span>
-        <span className="text-[7.5px] sm:text-[9px] font-sans tracking-[0.5px] sm:tracking-[1px] uppercase text-stone-400 mt-1 font-semibold">Secs</span>
+        <span className="text-[7.5px] sm:text-[9px] font-sans tracking-[0.5px] sm:tracking-[1.5px] uppercase text-gold-400/80 mt-1 font-semibold">Secs</span>
       </div>
     </div>
   );
@@ -180,21 +191,27 @@ const DateReveal = ({ config }) => {
   const isAllRevealed = revealedStates.month && revealedStates.day && revealedStates.year;
 
   return (
-    <section className="relative w-full max-w-4xl mx-auto px-6 py-20 text-center rounded-2xl">
-      {/* Background card frame and backdrop blur - isolated from content wrapper */}
-      <div className="absolute inset-0 bg-stone-900/60 border border-gold-800/20 rounded-2xl backdrop-blur-md shadow-2xl shadow-black/50 -z-10" />
+    <section className="relative w-full max-w-4xl mx-auto px-6 py-16 md:py-20 text-center rounded-3xl royal-glass-card overflow-hidden">
+      {/* Decorative Corner Accents */}
+      <div className="absolute top-4 left-4 w-7 h-7 border-t border-l rounded-tl border-gold-400/35 pointer-events-none" />
+      <div className="absolute top-4 right-4 w-7 h-7 border-t border-r rounded-tr border-gold-400/35 pointer-events-none" />
+      <div className="absolute bottom-4 left-4 w-7 h-7 border-b border-l rounded-bl border-gold-400/35 pointer-events-none" />
+      <div className="absolute bottom-4 right-4 w-7 h-7 border-b border-r rounded-br border-gold-400/35 pointer-events-none" />
 
-      {/* Content wrapper with positive z-index to keep everything sharp */}
+      {/* Content wrapper */}
       <div className="relative z-10">
         {/* Decorative Top Flourish */}
-        <div className="flex justify-center items-center mb-6 space-x-2">
+        <div className="flex justify-center items-center mb-3 space-x-2">
           <div className="h-[1px] w-12 bg-gradient-to-r from-transparent to-gold-500" />
-          <svg className="w-6 h-6 text-gold-500 animate-sparkle" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-6 h-6 text-gold-400 animate-sparkle" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z" />
           </svg>
           <div className="h-[1px] w-12 bg-gradient-to-l from-transparent to-gold-500" />
         </div>
 
+        <span className="font-sans text-[10px] tracking-[4px] uppercase text-gold-500/80 font-semibold block mb-2">
+          Mark Your Calendar
+        </span>
         <h2 className="text-3xl md:text-4xl font-serif tracking-[4px] gold-text-gradient mb-3">
           SAVE THE DATE
         </h2>
@@ -222,7 +239,9 @@ const DateReveal = ({ config }) => {
                 }`}>
                   {config?.formattedMonth || 'JULY'}
                 </span>
-                <div className="mt-1 sm:mt-2 text-[8px] sm:text-[9px] font-sans tracking-[0.5px] sm:tracking-[1px] text-stone-400 font-semibold">FRIDAY</div>
+                <div className="mt-1 sm:mt-2 text-[8px] sm:text-[9px] font-sans tracking-[0.5px] sm:tracking-[1px] text-stone-400 font-semibold">
+                  {getWeddingWeekday(config?.weddingDate, config?.formattedDate)}
+                </div>
               </div>
             </ScratchCard>
           </div>
@@ -290,7 +309,7 @@ const DateReveal = ({ config }) => {
               <p className="text-xs md:text-sm font-sans max-w-md mx-auto leading-relaxed text-stone-300 font-medium">
                 Please join us on {config?.formattedDate || 'Friday, July 4th, 2026'} to celebrate our love, blessings, and lifelong union.
               </p>
-              <CountdownTimer targetDate={config?.weddingDate} />
+              <CountdownTimer key={config?.weddingDate || 'default'} targetDate={config?.weddingDate} />
             </div>
           ) : (
             <p className="text-xs md:text-sm font-sans tracking-[1px] italic animate-pulse text-stone-400 font-medium">

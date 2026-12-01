@@ -56,7 +56,7 @@ const ScratchCard = ({
     ctx.scale(dpr, dpr);
 
     // Compute dynamic responsive brush size (bigger on large screens)
-    brushSizeRef.current = Math.max(90, Math.min(width * 0.2, 70));
+    brushSizeRef.current = Math.max(36, Math.min(width * 0.22, 70));
 
     // Create a beautiful premium metallic gold gradient
     const grad = ctx.createLinearGradient(0, 0, width, height);

@@ -1,0 +1,168 @@
+import { useState } from 'react';
+import { getThemePreset } from '../utils/themes';
+
+/**
+ * AmbientBackdrop Component
+ * Renders a living, unified luxury background across the entire page:
+ * - Soft candlelit aurora glows matching the selected themePreset
+ * - Subtle rotating sacred mandala watermark
+ * - Rising golden dust motes & optional floating rose/jasmine petals
+ */
+const AmbientBackdrop = ({ bgStyle, hasImageBg, themePreset = 'royal-gold', particleMode = 'both', isLight = false }) => {
+  const theme = getThemePreset(themePreset);
+
+  const [embers] = useState(() =>
+    Array.from({ length: 24 }).map((_, idx) => ({
+      left: (idx * 4.2 + Math.random() * 5) % 100,
+      size: Math.random() * 3 + 1.5,
+      delay: Math.random() * 14,
+      duration: Math.random() * 10 + 12,
+      opacity: Math.random() * 0.45 + 0.2,
+    }))
+  );
+
+  const [petals] = useState(() =>
+    Array.from({ length: 14 }).map((_, idx) => ({
+      left: (idx * 7.3 + Math.random() * 6) % 100,
+      size: Math.random() * 8 + 9,
+      delay: Math.random() * 16,
+      duration: Math.random() * 9 + 13,
+      isJasmine: idx % 3 === 0,
+      opacity: Math.random() * 0.35 + 0.25,
+    }))
+  );
+
+  const showEmbers = particleMode === 'embers' || particleMode === 'both';
+  const showPetals = particleMode === 'petals' || particleMode === 'both';
+
+  return (
+    <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none">
+      {/* User-configured image or custom CSS gradient layer */}
+      <div
+        className={`absolute inset-0 transition-all duration-1000 ${
+          hasImageBg
+            ? `bg-cover bg-center bg-no-repeat scale-110 blur-[14px] ${isLight ? 'opacity-20' : 'opacity-45'}`
+            : isLight
+              ? 'opacity-30'
+              : ''
+        }`}
+        style={bgStyle}
+      />
+
+      {/* Deep obsidian (dark) or warm ivory pearl (light) vignette */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background: isLight
+            ? hasImageBg
+              ? 'radial-gradient(ellipse at 50% 25%, rgba(255, 251, 242, 0.72) 0%, rgba(249, 241, 226, 0.9) 70%, rgba(243, 231, 209, 0.96) 100%)'
+              : 'radial-gradient(ellipse at 50% 25%, rgba(255, 252, 246, 0.78) 0%, rgba(249, 241, 227, 0.92) 75%, rgba(242, 229, 206, 0.97) 100%)'
+            : hasImageBg
+              ? 'radial-gradient(ellipse at 50% 25%, rgba(18, 15, 12, 0.52) 0%, rgba(12, 10, 9, 0.86) 70%, rgba(8, 7, 6, 0.96) 100%)'
+              : 'radial-gradient(ellipse at 50% 25%, rgba(18, 15, 12, 0.22) 0%, rgba(12, 10, 9, 0.62) 75%, rgba(8, 7, 6, 0.84) 100%)',
+        }}
+      />
+
+      {/* Breathing candlelit aurora orbs */}
+      <div
+        className="absolute -top-[18%] left-[12%] w-[520px] h-[520px] rounded-full blur-[120px] animate-aurora"
+        style={{
+          background: `radial-gradient(circle, ${theme.orb1} 0%, transparent 70%)`,
+        }}
+      />
+      <div
+        className="absolute top-[38%] -right-[10%] w-[460px] h-[460px] rounded-full blur-[130px] animate-aurora"
+        style={{
+          animationDelay: '4s',
+          background: `radial-gradient(circle, ${theme.orb2} 0%, transparent 70%)`,
+        }}
+      />
+      <div
+        className="absolute -bottom-[15%] left-[20%] w-[540px] h-[540px] rounded-full blur-[130px] animate-aurora"
+        style={{
+          animationDelay: '8s',
+          background: `radial-gradient(circle, ${theme.orb3} 0%, transparent 70%)`,
+        }}
+      />
+
+      {/* Subtle watermark rotating mandala */}
+      <div className="absolute inset-0 flex items-center justify-center opacity-[0.045]">
+        <svg
+          className="w-[95vmin] h-[95vmin] text-gold-400 animate-spin-slow"
+          style={{ animationDuration: '90s' }}
+          viewBox="0 0 200 200"
+          fill="none"
+          stroke="currentColor"
+        >
+          <circle cx="100" cy="100" r="92" strokeWidth="0.4" strokeDasharray="3 4" />
+          <circle cx="100" cy="100" r="76" strokeWidth="0.5" />
+          <circle cx="100" cy="100" r="58" strokeWidth="0.4" strokeDasharray="2 3" />
+          <circle cx="100" cy="100" r="38" strokeWidth="0.6" />
+          {Array.from({ length: 16 }).map((_, i) => {
+            const angle = (i * Math.PI) / 8;
+            return (
+              <g key={i}>
+                <line
+                  x1="100"
+                  y1="100"
+                  x2={100 + 92 * Math.cos(angle)}
+                  y2={100 + 92 * Math.sin(angle)}
+                  strokeWidth="0.3"
+                />
+                <circle
+                  cx={100 + 76 * Math.cos(angle)}
+                  cy={100 + 76 * Math.sin(angle)}
+                  r="2.2"
+                  fill="currentColor"
+                />
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+
+      {/* Rising golden dust motes */}
+      {showEmbers &&
+        embers.map((p, idx) => (
+          <span
+            key={`ember-${idx}`}
+            className="absolute -bottom-4 rounded-full bg-gradient-to-br from-gold-100 via-gold-400 to-amber-600"
+            style={{
+              left: `${p.left}%`,
+              width: `${p.size}px`,
+              height: `${p.size}px`,
+              opacity: p.opacity,
+              boxShadow: '0 0 8px rgba(220, 194, 108, 0.55)',
+              animation: `emberRise ${p.duration}s linear infinite`,
+              animationDelay: `-${p.delay}s`,
+            }}
+          />
+        ))}
+
+      {/* Falling soft rose & jasmine petals */}
+      {showPetals &&
+        petals.map((p, idx) => (
+          <span
+            key={`petal-${idx}`}
+            className="absolute -top-6 rounded-tl-full rounded-br-full"
+            style={{
+              left: `${p.left}%`,
+              width: `${p.size}px`,
+              height: `${p.size * 0.7}px`,
+              opacity: p.opacity,
+              background: p.isJasmine
+                ? 'linear-gradient(135deg, rgba(254, 249, 231, 0.85), rgba(231, 218, 146, 0.55))'
+                : 'linear-gradient(135deg, rgba(244, 114, 182, 0.65), rgba(190, 24, 93, 0.45))',
+              boxShadow: p.isJasmine
+                ? '0 0 8px rgba(250, 247, 221, 0.25)'
+                : '0 0 8px rgba(244, 114, 182, 0.2)',
+              animation: `petalFall ${p.duration}s linear infinite`,
+              animationDelay: `-${p.delay}s`,
+            }}
+          />
+        ))}
+    </div>
+  );
+};
+
+export default AmbientBackdrop;

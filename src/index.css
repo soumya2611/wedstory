@@ -174,3 +174,127 @@ html {
   animation: sway 5s ease-in-out infinite;
   transform-origin: top center;
 }
+
+@keyframes emberRise {
+  0% {
+    transform: translateY(0) translateX(0) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(-105vh) translateX(35px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes petalFall {
+  0% {
+    transform: translateY(-8vh) translateX(0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.75;
+  }
+  50% {
+    transform: translateY(50vh) translateX(28px) rotate(180deg);
+  }
+  88% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(108vh) translateX(-18px) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes auroraBreath {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(2%, -2%, 0) scale(1.08);
+    opacity: 0.55;
+  }
+}
+
+@keyframes borderGlow {
+  0%, 100% {
+    box-shadow: 0 0 18px rgba(197, 168, 80, 0.08), inset 0 0 18px rgba(197, 168, 80, 0.03);
+  }
+  50% {
+    box-shadow: 0 0 32px rgba(197, 168, 80, 0.18), inset 0 0 24px rgba(197, 168, 80, 0.06);
+  }
+}
+
+.animate-aurora {
+  animation: auroraBreath 12s ease-in-out infinite;
+}
+
+.animate-border-glow {
+  animation: borderGlow 5s ease-in-out infinite;
+}
+
+/* Reusable luxury glass section card */
+.royal-glass-card {
+  background: linear-gradient(160deg, rgba(24, 21, 18, 0.72) 0%, rgba(14, 12, 10, 0.82) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(197, 168, 80, 0.22);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 245, 214, 0.08);
+}
+
+/* Light Mode (Royal Ivory Pearl & Burnished Gold) */
+.invitation-root[data-theme="light"] {
+  --color-stone-950: #fcf8ef;
+  --color-stone-900: #f4ead7;
+  --color-stone-800: #e7d7bc;
+  --color-stone-700: #d4bf99;
+  --color-stone-600: #8f7b5d;
+  --color-stone-500: #6b5a42;
+  --color-stone-400: #594833;
+  --color-stone-300: #3c2f21;
+  --color-stone-200: #241b12;
+
+  --color-gold-100: #3d2706;
+  --color-gold-200: #573809;
+  --color-gold-300: #754e0f;
+  --color-gold-400: #916415;
+  --color-gold-500: #b28222;
+  --color-gold-600: #996c16;
+  --color-gold-700: #875e12;
+  --color-gold-800: #a87f2b;
+  --color-gold-900: #c8a453;
+
+  --color-emerald-300: #065f46;
+  --color-emerald-400: #047857;
+  --color-emerald-950: #ecfdf5;
+
+  --color-red-200: #7f1d1d;
+  --color-red-300: #991b1b;
+  --color-red-400: #b91c1c;
+  --color-red-950: #fef2f2;
+  color: #241b12;
+}
+
+.invitation-root[data-theme="light"] .royal-glass-card {
+  background: linear-gradient(160deg, rgba(255, 252, 245, 0.84) 0%, rgba(247, 237, 218, 0.9) 100%);
+  border: 1px solid rgba(176, 130, 34, 0.28);
+  box-shadow:
+    0 20px 54px rgba(84, 58, 16, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.invitation-root[data-theme="light"] .gold-text-gradient {
+  background: linear-gradient(135deg, #b8860b 0%, #875a0e 50%, #573706 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #875a0e;
+}

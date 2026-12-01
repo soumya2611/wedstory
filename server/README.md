@@ -41,6 +41,9 @@ This is the production Node/Express backend that persists your wedding configura
    - `CLOUDINARY_CLOUD_NAME` = `your_cloudinary_cloud_name` (from Step B)
    - `CLOUDINARY_API_KEY` = `your_cloudinary_api_key` (from Step B)
    - `CLOUDINARY_API_SECRET` = `your_cloudinary_api_secret` (from Step B)
+   - `ADMIN_USERNAME` = `your_admin_username` (defaults to `admin`)
+   - `ADMIN_PASSWORD` = `your_strong_admin_password`
+   - `ADMIN_TOKEN_SECRET` = `random_secret_for_signing_admin_tokens`
 6. Click **Deploy Web Service**. Render will install your packages, connect to MongoDB, and automatically seed the database with your initial config.
 
 *Once deployed, copy your Render Web Service URL (e.g., `https://wedstory-backend.onrender.com`).*

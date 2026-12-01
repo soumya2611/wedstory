@@ -1,31 +1,81 @@
-/* eslint-disable no-unused-vars */
-/* eslint-disable no-useless-escape */
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import QRCode from 'qrcode';
 import { API_BASE_URL } from '../utils/api';
+import { THEME_PRESETS } from '../utils/themes';
 
-const AdminDashboard = ({ initialConfig, onSaveConfig }) => {
+const TOKEN_STORAGE_KEY = 'admin_token';
+
+const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
   const [config, setConfig] = useState(JSON.parse(JSON.stringify(initialConfig)));
   const [activeTab, setActiveTab] = useState('couple');
   const [loading, setLoading] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
   const [toast, setToast] = useState(null);
   const [uploadProgress, setUploadProgress] = useState({});
+  const [rsvps, setRsvps] = useState([]);
+  const [rsvpLoading, setRsvpLoading] = useState(false);
+  const [vipGuestName, setVipGuestName] = useState('');
+  const [qrDataUrl, setQrDataUrl] = useState('');
 
-  // Admin Route Protection
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    return sessionStorage.getItem('admin_authenticated') === 'true';
-  });
+  // Admin Route Protection (server-verified bearer token)
+  const [authToken, setAuthToken] = useState(() => sessionStorage.getItem(TOKEN_STORAGE_KEY) || '');
+  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(sessionStorage.getItem(TOKEN_STORAGE_KEY)));
   const [inputUser, setInputUser] = useState('');
   const [inputPass, setInputPass] = useState('');
   const [loginError, setLoginError] = useState('');
 
-  const handleLoginSubmit = (e) => {
+  const handleLogout = (reason = '') => {
+    sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    setAuthToken('');
+    setIsAuthenticated(false);
+    setInputPass('');
+    if (reason) {
+      setLoginError(reason);
+    }
+  };
+
+  useEffect(() => {
+    if (!authToken) return;
+    let cancelled = false;
+    fetch(`${API_BASE_URL}/api/admin/verify`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    })
+      .then((res) => {
+        if (!cancelled && (res.status === 401 || res.status === 503)) {
+          handleLogout('Session expired. Please log in again.');
+        }
+      })
+      .catch(() => {
+        // Keep current session when API is temporarily unreachable offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authToken]);
+
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
-    if (inputUser === 'lucky' && inputPass === 'luxky123') {
+    setAuthLoading(true);
+    setLoginError('');
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: inputUser.trim(), password: inputPass })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success || !result.token) {
+        throw new Error(result.error || 'Access Denied: Invalid admin credentials');
+      }
+      sessionStorage.setItem(TOKEN_STORAGE_KEY, result.token);
+      setAuthToken(result.token);
       setIsAuthenticated(true);
-      sessionStorage.setItem('admin_authenticated', 'true');
+      setInputPass('');
       setLoginError('');
-    } else {
-      setLoginError('Access Denied: Invalid admin credentials');
+    } catch (error) {
+      setLoginError(error.message || 'Authentication failed');
+    } finally {
+      setAuthLoading(false);
     }
   };
 
@@ -39,49 +89,254 @@ const AdminDashboard = ({ initialConfig, onSaveConfig }) => {
     const updated = { ...config };
     let current = updated;
     for (let i = 0; i < keys.length - 1; i++) {
+      current[keys[i]] = { ...(current[keys[i]] || {}) };
       current = current[keys[i]];
     }
     current[keys[keys.length - 1]] = value;
     setConfig(updated);
   };
 
-  const handleFileChange = async (e, path, type = 'image') => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    // Show loading progress
-    setUploadProgress(prev => ({ ...prev, [path]: 'uploading' }));
-    
+  const uploadFileToServer = async (file, progressKey) => {
+    setUploadProgress((prev) => ({ ...prev, [progressKey]: 'uploading' }));
     try {
-      const sanitizedName = file.name.replace(/[^a-zA-Z0-9_\.-]/g, '');
-      const uniqueName = `${path.replace(/\./g, '_')}_${Date.now()}_${sanitizedName}`;
+      const sanitizedName = file.name.replace(/[^a-zA-Z0-9_.-]/g, '');
+      const uniqueName = `${progressKey.replace(/\./g, '_')}_${Date.now()}_${sanitizedName}`;
 
       const base64Data = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.readAsDataURL(file);
         reader.onload = () => resolve(reader.result);
-        reader.onerror = error => reject(error);
+        reader.onerror = (error) => reject(error);
       });
 
       const response = await fetch(`${API_BASE_URL}/api/upload-file`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        },
         body: JSON.stringify({ filename: uniqueName, base64Data })
       });
 
       const result = await response.json();
-      if (result.success) {
-        handleTextChange(path, result.url);
-        showToast(`${file.name} uploaded successfully!`, 'success');
-        setUploadProgress(prev => ({ ...prev, [path]: 'done' }));
-      } else {
-        throw new Error(result.error || 'Server upload failed');
+      if (response.status === 401) {
+        handleLogout('Session expired. Please log in again.');
+        return null;
       }
+      if (result.success) {
+        showToast(`${file.name} uploaded successfully!`, 'success');
+        setUploadProgress((prev) => ({ ...prev, [progressKey]: 'done' }));
+        return result.url;
+      }
+      throw new Error(result.error || 'Server upload failed');
     } catch (error) {
       console.error(error);
       showToast(`Upload failed: ${error.message}`, 'error');
-      setUploadProgress(prev => ({ ...prev, [path]: 'error' }));
+      setUploadProgress((prev) => ({ ...prev, [progressKey]: 'error' }));
+      return null;
     }
+  };
+
+  const handleFileChange = async (e, path) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = await uploadFileToServer(file, path);
+    if (url) {
+      handleTextChange(path, url);
+    }
+  };
+
+  const handleGalleryUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = await uploadFileToServer(file, 'gallery');
+    if (url) {
+      const nextGallery = [...(config.gallery || []), { id: `photo_${Date.now()}`, url, caption: '' }];
+      setConfig((prev) => ({ ...prev, gallery: nextGallery }));
+    }
+    e.target.value = '';
+  };
+
+  const handleGalleryCaption = (index, caption) => {
+    const next = [...(config.gallery || [])];
+    next[index] = { ...next[index], caption };
+    setConfig({ ...config, gallery: next });
+  };
+
+  const deleteGalleryPhoto = (index) => {
+    const next = (config.gallery || []).filter((_, idx) => idx !== index);
+    setConfig({ ...config, gallery: next });
+  };
+
+  const addStoryItem = () => {
+    const next = [
+      ...(config.story || []),
+      { id: `story_${Date.now()}`, date: '2025', title: 'Special Moment', desc: 'Share a short memory from your journey together.', image: '' }
+    ];
+    setConfig({ ...config, story: next });
+  };
+
+  const handleStoryImageUpload = async (e, index) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = await uploadFileToServer(file, `story_${index}`);
+    if (url) {
+      setConfig((prev) => {
+        const next = [...(prev.story || [])];
+        next[index] = { ...next[index], image: url };
+        return { ...prev, story: next };
+      });
+    }
+    e.target.value = '';
+  };
+
+  const handleStoryChange = (index, field, value) => {
+    const next = [...(config.story || [])];
+    next[index] = { ...next[index], [field]: value };
+    setConfig({ ...config, story: next });
+  };
+
+  const deleteStoryItem = (index) => {
+    const next = (config.story || []).filter((_, idx) => idx !== index);
+    setConfig({ ...config, story: next });
+  };
+
+  const handlePrintedCardUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = await uploadFileToServer(file, 'printedCard');
+    if (url) {
+      setConfig((prev) => {
+        const currentCard = prev.printedCard || {};
+        const currentImages = Array.isArray(currentCard.images) ? currentCard.images : [];
+        const defaultLabel =
+          currentImages.length === 0 ? 'Front Page' : currentImages.length === 1 ? 'Inside / Details' : `Page ${currentImages.length + 1}`;
+        return {
+          ...prev,
+          printedCard: {
+            ...currentCard,
+            enabled: currentCard.enabled !== false,
+            images: [...currentImages, { id: `card_${Date.now()}`, url, label: defaultLabel }]
+          }
+        };
+      });
+    }
+    e.target.value = '';
+  };
+
+  const handlePrintedCardLabel = (index, label) => {
+    const currentCard = config.printedCard || {};
+    const nextImages = [...(currentCard.images || [])];
+    nextImages[index] = { ...nextImages[index], label };
+    setConfig({ ...config, printedCard: { ...currentCard, images: nextImages } });
+  };
+
+  const deletePrintedCardImage = (index) => {
+    const currentCard = config.printedCard || {};
+    const nextImages = (currentCard.images || []).filter((_, idx) => idx !== index);
+    setConfig({ ...config, printedCard: { ...currentCard, images: nextImages } });
+  };
+
+  const fetchRsvps = useCallback(async () => {
+    if (!authToken) return;
+    setRsvpLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/rsvps?slug=${encodeURIComponent(slug)}`, {
+        headers: { Authorization: `Bearer ${authToken}` }
+      });
+      if (res.status === 401) {
+        handleLogout('Session expired. Please log in again.');
+        return;
+      }
+      const data = await res.json();
+      if (data?.success && Array.isArray(data.rsvps)) {
+        setRsvps(data.rsvps);
+      }
+    } catch {
+      // Ignore offline fetch
+    } finally {
+      setRsvpLoading(false);
+    }
+  }, [authToken, slug]);
+
+  useEffect(() => {
+    if (!isAuthenticated || activeTab !== 'guests' || !authToken) return;
+    let cancelled = false;
+    fetch(`${API_BASE_URL}/api/rsvps?slug=${encodeURIComponent(slug)}`, {
+      headers: { Authorization: `Bearer ${authToken}` }
+    })
+      .then((res) => {
+        if (res.status === 401) {
+          if (!cancelled) handleLogout('Session expired. Please log in again.');
+          return null;
+        }
+        return res.json();
+      })
+      .then((data) => {
+        if (!cancelled && data?.success && Array.isArray(data.rsvps)) {
+          setRsvps(data.rsvps);
+        }
+      })
+      .catch(() => {
+        // Ignore offline fetch
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, activeTab, authToken, slug]);
+
+  const baseShareUrl = `${window.location.origin}${window.location.pathname}${slug !== 'default' ? `?card=${encodeURIComponent(slug)}` : ''}`;
+  const vipShareUrl = vipGuestName.trim()
+    ? `${baseShareUrl}${baseShareUrl.includes('?') ? '&' : '?'}to=${encodeURIComponent(vipGuestName.trim())}`
+    : baseShareUrl;
+
+  useEffect(() => {
+    if (!isAuthenticated || activeTab !== 'guests') return;
+    QRCode.toDataURL(vipShareUrl, {
+      width: 320,
+      margin: 2,
+      color: { dark: '#1c1917', light: '#fefdf6' }
+    })
+      .then((url) => setQrDataUrl(url))
+      .catch(() => setQrDataUrl(''));
+  }, [isAuthenticated, activeTab, vipShareUrl]);
+
+  const deleteRsvpEntry = async (id) => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/rsvps/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${authToken}` }
+      });
+      if (res.ok) {
+        setRsvps((prev) => prev.filter((r) => r._id !== id));
+        showToast('Guest entry removed.', 'info');
+      }
+    } catch {
+      showToast('Failed to remove guest entry.', 'error');
+    }
+  };
+
+  const exportRsvpsCsv = () => {
+    const header = ['Name', 'Phone', 'Attendance', 'Guests', 'Message', 'Submitted At'];
+    const escapeCsv = (val) => `"${String(val || '').replace(/"/g, '""')}"`;
+    const rows = rsvps.map((r) => [
+      escapeCsv(r.name),
+      escapeCsv(r.phone || r.email),
+      escapeCsv(r.attendance),
+      r.guests ?? 0,
+      escapeCsv(r.message),
+      escapeCsv(r.createdAt)
+    ]);
+    const csv = [header.join(','), ...rows.map((row) => row.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'wedding_guest_rsvps.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const handleEventChange = (index, field, value) => {
@@ -113,12 +368,20 @@ const AdminDashboard = ({ initialConfig, onSaveConfig }) => {
   const handleSaveToDisk = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/save-config`, {
+      const slugParam = slug !== 'default' ? `?slug=${encodeURIComponent(slug)}` : '';
+      const response = await fetch(`${API_BASE_URL}/api/save-config${slugParam}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        },
         body: JSON.stringify(config)
       });
       const result = await response.json();
+      if (response.status === 401) {
+        handleLogout('Session expired. Please log in again.');
+        return;
+      }
       if (result.success) {
         onSaveConfig(config); // Update parent state & LocalStorage
         showToast('Configuration saved successfully!', 'success');
@@ -232,9 +495,10 @@ const AdminDashboard = ({ initialConfig, onSaveConfig }) => {
 
             <button
               type="submit"
-              className="w-full relative group overflow-hidden bg-gradient-to-r from-gold-600 via-gold-500 to-gold-700 hover:from-gold-500 hover:to-gold-600 text-stone-950 font-bold py-3.5 px-6 rounded-lg text-xs font-sans tracking-[2px] uppercase shadow-[0_4px_15px_rgba(197,168,80,0.2)] hover:shadow-[0_4px_25px_rgba(197,168,80,0.4)] active:scale-98 transition-all duration-300 flex items-center justify-center cursor-pointer"
+              disabled={authLoading}
+              className="w-full relative group overflow-hidden bg-gradient-to-r from-gold-600 via-gold-500 to-gold-700 hover:from-gold-500 hover:to-gold-600 disabled:opacity-60 text-stone-950 font-bold py-3.5 px-6 rounded-lg text-xs font-sans tracking-[2px] uppercase shadow-[0_4px_15px_rgba(197,168,80,0.2)] hover:shadow-[0_4px_25px_rgba(197,168,80,0.4)] active:scale-98 transition-all duration-300 flex items-center justify-center cursor-pointer"
             >
-              Access Dashboard
+              {authLoading ? 'Verifying...' : 'Access Dashboard'}
             </button>
           </form>
 
@@ -261,36 +525,64 @@ const AdminDashboard = ({ initialConfig, onSaveConfig }) => {
             Customize Invitation Details & Asset Links
           </p>
         </div>
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              const nextMode = config.colorMode === 'light' ? 'dark' : 'light';
+              handleTextChange('colorMode', nextMode);
+              showToast(
+                nextMode === 'light'
+                  ? 'Invitation theme set to Light Mode (Ivory & Gold). Click Save to persist!'
+                  : 'Invitation theme set to Dark Mode (Royal Obsidian). Click Save to persist!',
+                'info'
+              );
+            }}
+            className={`px-3.5 py-2 text-xs font-sans tracking-[1px] border rounded-lg transition cursor-pointer flex items-center space-x-1.5 ${config.colorMode === 'light'
+                ? 'border-amber-400/50 bg-amber-50 text-amber-950 hover:bg-amber-100 font-semibold'
+                : 'border-gold-500/35 bg-stone-900/80 text-gold-200 hover:border-gold-400'
+              }`}
+            title="Toggle Invitation Website between Dark and Light theme"
+          >
+            <span>{config.colorMode === 'light' ? '☀️ Light Theme' : '🌙 Dark Theme'}</span>
+          </button>
           <button
             onClick={navigateToCard}
             className="px-4 py-2 text-xs font-sans tracking-[1px] border border-gold-500/30 rounded-lg hover:border-gold-500 hover:text-gold-200 transition bg-stone-900/60 cursor-pointer flex items-center space-x-1.5"
           >
             <span>👁️ Live Preview</span>
           </button>
+          <button
+            onClick={() => handleLogout()}
+            className="px-4 py-2 text-xs font-sans tracking-[1px] border border-red-900/40 text-red-300 rounded-lg hover:border-red-500 hover:bg-red-500/10 transition bg-stone-900/60 cursor-pointer"
+          >
+            Logout
+          </button>
         </div>
       </div>
 
       {/* Main Dashboard Layout */}
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-4 gap-8">
-        
+
         {/* Sidebar tabs */}
         <div className="lg:col-span-1 space-y-2">
           {[
             { id: 'couple', label: 'Bride & Groom Profile', icon: '💑' },
+            { id: 'story', label: 'Story & Photo Gallery', icon: '📸' },
+            { id: 'printed', label: 'Printed Hardcopy Card', icon: '💌' },
             { id: 'dates', label: 'Dates & Timer', icon: '📅' },
             { id: 'events', label: 'Events Schedule', icon: '🗺️' },
-            { id: 'media', label: 'Media & Styling', icon: '🎵' },
-            { id: 'text', label: 'Invitations & Credits', icon: '📜' }
+            { id: 'media', label: 'Themes, Media & Style', icon: '✨' },
+            { id: 'text', label: 'Invitations & Guide', icon: '📜' },
+            { id: 'guests', label: 'Guests, RSVPs & QR', icon: '🎟️' }
           ].map(tab => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`w-full text-left p-3.5 rounded-xl border font-sans text-sm tracking-[0.5px] transition duration-300 flex items-center space-x-3 cursor-pointer ${
-                activeTab === tab.id
+              className={`w-full text-left p-3.5 rounded-xl border font-sans text-sm tracking-[0.5px] transition duration-300 flex items-center space-x-3 cursor-pointer ${activeTab === tab.id
                   ? 'bg-gradient-to-r from-gold-600/20 to-gold-500/10 border-gold-500 text-gold-200 shadow-[0_0_15px_rgba(197,168,80,0.1)]'
                   : 'bg-stone-900/40 border-stone-800/30 hover:border-gold-800/40 hover:bg-stone-900/60 text-stone-400'
-              }`}
+                }`}
             >
               <span>{tab.icon}</span>
               <span>{tab.label}</span>
@@ -307,15 +599,18 @@ const AdminDashboard = ({ initialConfig, onSaveConfig }) => {
         {/* Form area */}
         <div className="lg:col-span-3">
           <div className="bg-stone-900/60 border border-gold-800/20 rounded-2xl p-6 md:p-8 backdrop-blur-md shadow-2xl relative">
-            
+
             {/* Form tab title */}
             <div className="mb-6 border-b border-stone-850 pb-4">
               <h2 className="text-xl font-serif tracking-[1px] text-gold-200 font-bold uppercase">
                 {activeTab === 'couple' && 'Bride & Groom Profile'}
+                {activeTab === 'story' && 'Our Story & Photo Gallery'}
+                {activeTab === 'printed' && 'Printed Hardcopy Invitation Card'}
                 {activeTab === 'dates' && 'Dates & Reveal Timer'}
                 {activeTab === 'events' && 'Ceremony Timelines'}
-                {activeTab === 'media' && 'Media & Custom Styling'}
-                {activeTab === 'text' && 'Formal Invitation Letter'}
+                {activeTab === 'media' && 'Theme Presets, Media & Styling'}
+                {activeTab === 'text' && 'Invitation Copy & Guest Guide'}
+                {activeTab === 'guests' && 'Guest RSVPs, VIP Links & QR Code'}
               </h2>
             </div>
 
@@ -548,12 +843,173 @@ const AdminDashboard = ({ initialConfig, onSaveConfig }) => {
               </div>
             )}
 
+            {/* TAB CONTENT: Story & Photo Gallery */}
+            {activeTab === 'story' && (
+              <div className="space-y-8 animate-fade-in">
+                {/* Our Story Milestones */}
+                <div className="space-y-4">
+                  <div className="flex flex-wrap justify-between items-center gap-3">
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="checkbox"
+                        id="storyEnabled"
+                        checked={config.storyEnabled !== false}
+                        onChange={(e) => handleTextChange('storyEnabled', e.target.checked)}
+                        className="accent-gold-500 h-4 w-4 cursor-pointer"
+                      />
+                      <label htmlFor="storyEnabled" className="text-xs text-gold-400 font-bold uppercase tracking-[1.5px] cursor-pointer">
+                        Show &ldquo;Our Story&rdquo; Timeline
+                      </label>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={addStoryItem}
+                      className="px-3 py-1.5 border border-gold-500/50 rounded-lg text-xs font-sans hover:bg-gold-500 hover:text-stone-950 transition cursor-pointer text-gold-400"
+                    >
+                      + Add Milestone
+                    </button>
+                  </div>
+
+                  <div className="space-y-4">
+                    {(config.story || []).map((item, idx) => (
+                      <div key={item.id || idx} className="border border-gold-800/20 rounded-xl p-4 bg-stone-950/30 relative space-y-3">
+                        <button
+                          type="button"
+                          onClick={() => deleteStoryItem(idx)}
+                          className="absolute top-3 right-3 text-xs text-stone-500 hover:text-red-400 cursor-pointer"
+                        >
+                          🗑️ Remove
+                        </button>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pr-20">
+                          <input
+                            type="text"
+                            value={item.date || ''}
+                            onChange={(e) => handleStoryChange(idx, 'date', e.target.value)}
+                            className="border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100 focus:outline-none focus:border-gold-500"
+                            placeholder="Date / Year (e.g. Winter 2023)"
+                          />
+                          <input
+                            type="text"
+                            value={item.title || ''}
+                            onChange={(e) => handleStoryChange(idx, 'title', e.target.value)}
+                            className="border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100 focus:outline-none focus:border-gold-500"
+                            placeholder="Milestone Title (e.g. First Met)"
+                          />
+                        </div>
+                        <textarea
+                          value={item.desc || ''}
+                          onChange={(e) => handleStoryChange(idx, 'desc', e.target.value)}
+                          rows="2"
+                          className="w-full border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100 focus:outline-none focus:border-gold-500 resize-none"
+                          placeholder="Short story description..."
+                        />
+                        <div className="flex flex-wrap items-center gap-3 pt-1">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handleStoryImageUpload(e, idx)}
+                            className="hidden"
+                            id={`story-img-upload-${idx}`}
+                          />
+                          <label
+                            htmlFor={`story-img-upload-${idx}`}
+                            className="px-3 py-1.5 border border-dashed rounded-lg text-xs font-sans hover:border-gold-500 hover:text-gold-200 transition bg-stone-950/60 cursor-pointer border-gold-800/30 text-stone-300"
+                          >
+                            {uploadProgress[`story_${idx}`] === 'uploading' ? 'Uploading...' : item.image ? 'Change Photo' : '+ Add Photo'}
+                          </label>
+                          {item.image && (
+                            <div className="flex items-center space-x-2">
+                              <img
+                                src={item.image}
+                                alt={item.title || 'Story preview'}
+                                className="w-10 h-10 rounded object-cover border border-gold-800/30"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleStoryChange(idx, 'image', '')}
+                                className="px-2 py-1 text-[10px] uppercase font-bold text-red-400 hover:text-red-300 border border-red-900/30 rounded bg-red-950/20 cursor-pointer"
+                              >
+                                Remove Photo
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    {(!config.story || config.story.length === 0) && (
+                      <p className="text-xs text-stone-500 italic">No story milestones yet. Click &ldquo;+ Add Milestone&rdquo; to add one.</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Pre-Wedding Photo Gallery */}
+                <div className="border-t border-gold-900/20 pt-6 space-y-4">
+                  <div className="flex flex-wrap justify-between items-center gap-3">
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="checkbox"
+                        id="galleryEnabled"
+                        checked={config.galleryEnabled !== false}
+                        onChange={(e) => handleTextChange('galleryEnabled', e.target.checked)}
+                        className="accent-gold-500 h-4 w-4 cursor-pointer"
+                      />
+                      <label htmlFor="galleryEnabled" className="text-xs text-gold-400 font-bold uppercase tracking-[1.5px] cursor-pointer">
+                        Show Pre-Wedding Photo Gallery
+                      </label>
+                    </div>
+                    <div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleGalleryUpload}
+                        className="hidden"
+                        id="gallery-photo-upload"
+                      />
+                      <label
+                        htmlFor="gallery-photo-upload"
+                        className="px-3.5 py-1.5 border border-dashed border-gold-500/50 rounded-lg text-xs font-sans hover:border-gold-400 hover:text-gold-200 transition bg-stone-950/60 cursor-pointer text-gold-400 inline-block"
+                      >
+                        {uploadProgress.gallery === 'uploading' ? 'Uploading...' : '+ Upload Photo'}
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                    {(config.gallery || []).map((photo, idx) => (
+                      <div key={photo.id || idx} className="rounded-xl border border-gold-800/25 bg-stone-950/40 p-3 space-y-2.5">
+                        <div className="aspect-[4/5] rounded-lg overflow-hidden bg-stone-900 relative">
+                          <img src={photo.url} alt={photo.caption || 'Gallery'} className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => deleteGalleryPhoto(idx)}
+                            className="absolute top-2 right-2 px-2 py-1 text-[10px] rounded bg-stone-950/80 text-red-300 border border-red-800/50 hover:bg-red-600 hover:text-white cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={photo.caption || ''}
+                          onChange={(e) => handleGalleryCaption(idx, e.target.value)}
+                          className="w-full border rounded-lg py-1.5 px-2.5 text-xs bg-stone-950 border-gold-800/30 text-gold-100 focus:outline-none focus:border-gold-500"
+                          placeholder="Photo caption..."
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  {(!config.gallery || config.gallery.length === 0) && (
+                    <p className="text-xs text-stone-500 italic">No gallery photos uploaded yet. Upload photos to display the Polaroid gallery &amp; lightbox.</p>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* TAB CONTENT: Dates & Countdown */}
             {activeTab === 'dates' && (
               <div className="space-y-6 animate-fade-in max-w-2xl">
                 <div className="space-y-4">
                   <h3 className="text-xs text-gold-500 font-bold uppercase tracking-[2px] mb-4">Wedding Target Timer & Reveal</h3>
-                  
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <label className="block text-xs text-stone-400 font-semibold uppercase">Wedding Target Date-Time (for countdown)</label>
@@ -580,7 +1036,7 @@ const AdminDashboard = ({ initialConfig, onSaveConfig }) => {
 
                   <div className="border border-gold-900/10 p-5 rounded-xl bg-stone-950/20 space-y-4 mt-6">
                     <span className="text-[10px] tracking-[2px] text-gold-500 uppercase font-bold block mb-1">Scratch Card Calendar Display</span>
-                    
+
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <div className="space-y-2">
                         <label className="block text-xs text-stone-400 font-semibold uppercase">Month Card Value</label>
@@ -633,8 +1089,8 @@ const AdminDashboard = ({ initialConfig, onSaveConfig }) => {
 
                 <div className="space-y-6">
                   {config.events.map((event, idx) => (
-                    <div 
-                      key={event.id || idx} 
+                    <div
+                      key={event.id || idx}
                       className="border border-gold-800/20 rounded-xl p-5 bg-stone-950/20 relative group transition-all duration-300 hover:border-gold-500/30"
                     >
                       <button
@@ -721,8 +1177,108 @@ const AdminDashboard = ({ initialConfig, onSaveConfig }) => {
             {activeTab === 'media' && (
               <div className="space-y-6 animate-fade-in max-w-2xl">
                 <div className="space-y-4">
-                  <h3 className="text-xs text-gold-500 font-bold uppercase tracking-[2px] mb-4">Backgrounds & Music</h3>
-                  
+                  <h3 className="text-xs text-gold-500 font-bold uppercase tracking-[2px] mb-4">1-Click Theme Presets &amp; Atmosphere</h3>
+
+                  {/* Dark / Light Mode Toggle */}
+                  <div className="border border-gold-900/15 p-5 rounded-xl bg-stone-950/20 space-y-3">
+                    <label className="block text-xs text-stone-400 font-semibold uppercase">Website Appearance (Dark / Light)</label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => handleTextChange('colorMode', 'dark')}
+                        className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-center space-x-3 ${config.colorMode !== 'light'
+                            ? 'border-gold-400 bg-gold-500/10 text-gold-100'
+                            : 'border-gold-900/20 bg-stone-950/50 text-stone-300 hover:border-gold-600/40'
+                          }`}
+                      >
+                        <span className="w-7 h-7 rounded-full bg-stone-950 border border-gold-500/40 flex items-center justify-center text-sm">🌙</span>
+                        <div>
+                          <div className="text-xs font-bold">Dark Royal</div>
+                          <div className="text-[10px] text-stone-400">Obsidian &amp; Gold</div>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleTextChange('colorMode', 'light')}
+                        className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-center space-x-3 ${config.colorMode === 'light'
+                            ? 'border-gold-400 bg-gold-500/10 text-gold-100'
+                            : 'border-gold-900/20 bg-stone-950/50 text-stone-300 hover:border-gold-600/40'
+                          }`}
+                      >
+                        <span className="w-7 h-7 rounded-full bg-[#faf4e8] border border-amber-500/40 flex items-center justify-center text-sm">☀️</span>
+                        <div>
+                          <div className="text-xs font-bold">Light Ivory</div>
+                          <div className="text-[10px] text-stone-400">Cream &amp; Antique Gold</div>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Theme Presets */}
+                  <div className="border border-gold-900/10 p-5 rounded-xl bg-stone-950/20 space-y-4">
+                    <label className="block text-xs text-stone-400 font-semibold uppercase">Luxury Theme Preset</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {Object.values(THEME_PRESETS).map((preset) => {
+                        const isSelected = (config.themePreset || 'royal-gold') === preset.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() =>
+                              setConfig((prev) => ({
+                                ...prev,
+                                themePreset: preset.id,
+                                customBgCss: '',
+                                customBgColor: ''
+                              }))
+                            }
+                            className={`flex items-center space-x-3 p-3 rounded-xl border text-left transition cursor-pointer ${isSelected
+                                ? 'border-gold-400 bg-gold-500/10 text-gold-100'
+                                : 'border-gold-900/20 bg-stone-950/50 text-stone-300 hover:border-gold-600/40'
+                              }`}
+                          >
+                            <span
+                              className="w-7 h-7 rounded-full border border-white/20 shrink-0"
+                              style={{ background: preset.swatch }}
+                            />
+                            <span className="text-xs font-semibold">{preset.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                      <div>
+                        <label className="block text-[10px] text-stone-400 font-semibold uppercase mb-1.5">
+                          Floating Ambient Particles
+                        </label>
+                        <select
+                          value={config.ambientParticles || 'both'}
+                          onChange={(e) => handleTextChange('ambientParticles', e.target.value)}
+                          className="w-full border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100 focus:outline-none focus:border-gold-500"
+                        >
+                          <option value="both">Gold Embers + Rose &amp; Jasmine Petals</option>
+                          <option value="embers">Gold Embers Only</option>
+                          <option value="petals">Rose &amp; Jasmine Petals Only</option>
+                          <option value="none">None</option>
+                        </select>
+                      </div>
+                      <div className="flex items-end pb-2">
+                        <label className="flex items-center space-x-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={config.showToran !== false}
+                            onChange={(e) => handleTextChange('showToran', e.target.checked)}
+                            className="accent-gold-500 h-4 w-4 cursor-pointer"
+                          />
+                          <span className="text-xs text-stone-300">Show Hanging Marigold Garland (Envelope)</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <h3 className="text-xs text-gold-500 font-bold uppercase tracking-[2px] pt-2">Backgrounds &amp; Music</h3>
+
                   {/* BG Image */}
                   <div className="border border-gold-900/10 p-5 rounded-xl bg-stone-950/20 space-y-4">
                     <label className="block text-xs text-stone-400 font-semibold uppercase">Global Wedding Background Image</label>
@@ -996,6 +1552,402 @@ const AdminDashboard = ({ initialConfig, onSaveConfig }) => {
                       />
                     </div>
                   </div>
+
+                  {/* Cover & Envelope Copy */}
+                  <div className="border border-gold-900/20 p-5 rounded-xl bg-stone-950/20 space-y-4 mt-4">
+                    <span className="text-[10px] tracking-[2px] text-gold-500 uppercase font-bold block">Hero Cover &amp; Envelope Copy</span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="block text-[10px] text-stone-400 uppercase font-semibold">Hero Top Invocation</label>
+                        <input
+                          type="text"
+                          value={config.cover?.topInvocation ?? 'Shree Ganeshay Namah'}
+                          onChange={(e) => handleTextChange('cover.topInvocation', e.target.value)}
+                          className="w-full border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100 focus:outline-none focus:border-gold-500"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="block text-[10px] text-stone-400 uppercase font-semibold">Hero Subtitle</label>
+                        <input
+                          type="text"
+                          value={config.cover?.subtitle ?? 'THE WEDDING INVITATION'}
+                          onChange={(e) => handleTextChange('cover.subtitle', e.target.value)}
+                          className="w-full border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100 focus:outline-none focus:border-gold-500"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="block text-[10px] text-stone-400 uppercase font-semibold">Envelope Quote</label>
+                      <input
+                        type="text"
+                        value={config.envelopeQuote ?? 'We request the honor of your presence to witness and bless our sacred bond of marriage.'}
+                        onChange={(e) => handleTextChange('envelopeQuote', e.target.value)}
+                        className="w-full border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100 focus:outline-none focus:border-gold-500"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="block text-[10px] text-stone-400 uppercase font-semibold">Default Letter Salutation (when no ?to= guest link)</label>
+                      <input
+                        type="text"
+                        value={config.salutation ?? 'Respected Sir / Madam,'}
+                        onChange={(e) => handleTextChange('salutation', e.target.value)}
+                        className="w-full border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100 focus:outline-none focus:border-gold-500"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Blessings / Shloka Section */}
+                  <div className="border border-gold-900/20 p-5 rounded-xl bg-stone-950/20 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] tracking-[2px] text-gold-500 uppercase font-bold">Blessings &amp; Shloka Section</span>
+                      <label className="flex items-center space-x-2 text-xs text-stone-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={config.blessings?.enabled !== false}
+                          onChange={(e) => handleTextChange('blessings.enabled', e.target.checked)}
+                          className="accent-gold-500 h-4 w-4 cursor-pointer"
+                        />
+                        <span>Show Blessings Section</span>
+                      </label>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        type="text"
+                        value={config.blessings?.salutation ?? '॥ श्री गणेशाय नमः ॥'}
+                        onChange={(e) => handleTextChange('blessings.salutation', e.target.value)}
+                        className="border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100"
+                        placeholder="Salutation"
+                      />
+                      <input
+                        type="text"
+                        value={config.blessings?.shlokaLine1 ?? 'वक्रतुण्ड महाकाय सूर्यकोटि समप्रभ।'}
+                        onChange={(e) => handleTextChange('blessings.shlokaLine1', e.target.value)}
+                        className="border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100"
+                        placeholder="Verse Line 1"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      value={config.blessings?.shlokaLine2 ?? 'निर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा॥'}
+                      onChange={(e) => handleTextChange('blessings.shlokaLine2', e.target.value)}
+                      className="w-full border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100"
+                      placeholder="Verse Line 2"
+                    />
+                    <textarea
+                      rows="2"
+                      value={
+                        config.blessings?.translation ??
+                        'O Lord of the curved trunk and massive body, whose splendor is equal to a million suns, please make all my undertakings free of obstacles, always.'
+                      }
+                      onChange={(e) => handleTextChange('blessings.translation', e.target.value)}
+                      className="w-full border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100 resize-none"
+                      placeholder="English translation..."
+                    />
+                  </div>
+
+                  {/* Guest Hospitality Guide */}
+                  <div className="border border-gold-900/20 p-5 rounded-xl bg-stone-950/20 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] tracking-[2px] text-gold-500 uppercase font-bold">Celebration Guide (Dress Code, Travel &amp; Host)</span>
+                      <label className="flex items-center space-x-2 text-xs text-stone-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={config.guestInfo?.enabled !== false}
+                          onChange={(e) => handleTextChange('guestInfo.enabled', e.target.checked)}
+                          className="accent-gold-500 h-4 w-4 cursor-pointer"
+                        />
+                        <span>Enable Guide</span>
+                      </label>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        type="text"
+                        value={config.guestInfo?.dressCode || ''}
+                        onChange={(e) => handleTextChange('guestInfo.dressCode', e.target.value)}
+                        className="border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100"
+                        placeholder="Dress Code (e.g. Traditional Silk / Pastel)"
+                      />
+                      <input
+                        type="text"
+                        value={config.guestInfo?.accommodation || ''}
+                        onChange={(e) => handleTextChange('guestInfo.accommodation', e.target.value)}
+                        className="border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100"
+                        placeholder="Travel / Stay note"
+                      />
+                      <input
+                        type="text"
+                        value={config.guestInfo?.hostName || ''}
+                        onChange={(e) => handleTextChange('guestInfo.hostName', e.target.value)}
+                        className="border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100"
+                        placeholder="Host Contact Name"
+                      />
+                      <input
+                        type="text"
+                        value={config.guestInfo?.whatsappNumber || ''}
+                        onChange={(e) => handleTextChange('guestInfo.whatsappNumber', e.target.value)}
+                        className="border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100"
+                        placeholder="WhatsApp Number (with country code, e.g. 9198...)"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      value={config.guestInfo?.hostPhone || ''}
+                      onChange={(e) => handleTextChange('guestInfo.hostPhone', e.target.value)}
+                      className="w-full border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100"
+                      placeholder="Call Phone Number (e.g. +91 98765 43210)"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB CONTENT: Guests, VIP Links & QR Code */}
+            {activeTab === 'guests' && (
+              <div className="space-y-8 animate-fade-in">
+                {/* RSVP Toggle */}
+                <div className="border border-gold-900/20 p-5 rounded-xl bg-stone-950/20 flex flex-wrap items-center justify-between gap-4">
+                  <label className="flex items-center space-x-2 text-xs text-gold-300 font-semibold uppercase cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={config.rsvpEnabled !== false}
+                      onChange={(e) => handleTextChange('rsvpEnabled', e.target.checked)}
+                      className="accent-gold-500 h-4 w-4 cursor-pointer"
+                    />
+                    <span>Enable Live RSVP &amp; Wishes Wall</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={config.rsvpDeadline || ''}
+                    onChange={(e) => handleTextChange('rsvpDeadline', e.target.value)}
+                    className="border rounded-lg py-2 px-3 text-xs bg-stone-950 border-gold-800/30 text-gold-100 w-full sm:w-64"
+                    placeholder="RSVP Deadline (e.g. June 25, 2030)"
+                  />
+                </div>
+
+                {/* VIP Link & QR Code Generator */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 border border-gold-900/20 p-5 rounded-xl bg-stone-950/20">
+                  <div className="md:col-span-2 space-y-4">
+                    <span className="text-[10px] tracking-[2px] text-gold-500 uppercase font-bold block">
+                      Personalized VIP Guest Link Generator
+                    </span>
+                    <input
+                      type="text"
+                      value={vipGuestName}
+                      onChange={(e) => setVipGuestName(e.target.value)}
+                      className="w-full border rounded-lg py-2.5 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100 focus:outline-none focus:border-gold-500"
+                      placeholder="Type guest name (e.g. Rahul Sharma & Family)"
+                    />
+                    <div className="p-3 rounded-lg bg-stone-950 border border-gold-800/25 text-xs font-mono text-gold-200 break-all">
+                      {vipShareUrl}
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(vipShareUrl);
+                          showToast('Personalized invite link copied!', 'success');
+                        }}
+                        className="px-4 py-2 rounded-lg bg-gold-500 hover:bg-gold-400 text-stone-950 font-bold text-xs uppercase tracking-[1px] cursor-pointer"
+                      >
+                        Copy Invite Link
+                      </button>
+                      <a
+                        href={`https://wa.me/?text=${encodeURIComponent(`You are cordially invited! Open your personalized wedding invitation: ${vipShareUrl}`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-4 py-2 rounded-lg border border-emerald-500/40 bg-emerald-950/30 hover:bg-emerald-500 hover:text-stone-950 text-emerald-300 font-semibold text-xs uppercase tracking-[1px]"
+                      >
+                        Send via WhatsApp
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* Printable QR Code */}
+                  <div className="flex flex-col items-center justify-center space-y-3 bg-stone-950/50 rounded-xl p-4 border border-gold-800/20">
+                    <span className="text-[10px] tracking-[2px] text-gold-400 uppercase font-bold">Printable QR Code</span>
+                    {qrDataUrl && (
+                      <img src={qrDataUrl} alt="Wedding invitation QR code" className="w-36 h-36 rounded-lg border border-gold-500/30" />
+                    )}
+                    {qrDataUrl && (
+                      <a
+                        href={qrDataUrl}
+                        download="wedding-invitation-qr.png"
+                        className="px-3 py-1.5 rounded-lg border border-gold-500/40 text-gold-300 hover:bg-gold-500 hover:text-stone-950 text-[11px] font-semibold uppercase tracking-[1px] transition"
+                      >
+                        Download QR PNG
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                {/* Guest Responses Table */}
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-xs text-gold-500 font-bold uppercase tracking-[2px]">Guest RSVP Responses</h3>
+                      <p className="text-xs text-stone-400 mt-1">
+                        Attending Parties: <strong className="text-emerald-300">{rsvps.filter((r) => r.attendance !== 'no').length}</strong> •
+                        Total Guests: <strong className="text-gold-200">{rsvps.reduce((sum, r) => sum + (r.attendance === 'no' ? 0 : Number(r.guests) || 1), 0)}</strong> •
+                        Declined: <strong className="text-red-300">{rsvps.filter((r) => r.attendance === 'no').length}</strong>
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={fetchRsvps}
+                        className="px-3 py-1.5 rounded-lg border border-gold-500/30 text-xs text-gold-300 hover:border-gold-400 cursor-pointer"
+                      >
+                        {rsvpLoading ? 'Refreshing...' : '↻ Refresh'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={exportRsvpsCsv}
+                        disabled={rsvps.length === 0}
+                        className="px-3 py-1.5 rounded-lg border border-gold-500/40 text-xs text-gold-300 hover:bg-gold-500 hover:text-stone-950 disabled:opacity-40 cursor-pointer"
+                      >
+                        Export CSV
+                      </button>
+                    </div>
+                  </div>
+
+                  {rsvps.length === 0 ? (
+                    <div className="p-6 text-center rounded-xl border border-gold-900/20 bg-stone-950/30 text-xs text-stone-400">
+                      No RSVP responses yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {rsvps.map((r) => (
+                        <div key={r._id} className="p-4 rounded-xl border border-gold-800/20 bg-stone-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-serif text-sm font-bold text-gold-100">{r.name}</span>
+                              <span
+                                className={`text-[10px] px-2 py-0.5 rounded-full uppercase font-semibold ${r.attendance === 'no' ? 'bg-red-950/50 text-red-300 border border-red-800/40' : 'bg-emerald-950/50 text-emerald-300 border border-emerald-800/40'
+                                  }`}
+                              >
+                                {r.attendance === 'no' ? 'Declined' : `Attending (${r.guests || 1})`}
+                              </span>
+                              {(r.phone || r.email) && <span className="text-xs text-stone-400">• {r.phone || r.email}</span>}
+                            </div>
+                            {r.message && <p className="text-xs text-stone-300 italic">&ldquo;{r.message}&rdquo;</p>}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => deleteRsvpEntry(r._id)}
+                            className="self-start sm:self-center text-xs text-red-400 hover:text-red-300 border border-red-900/30 px-2.5 py-1 rounded-lg cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB CONTENT: Printed Hardcopy Card */}
+            {activeTab === 'printed' && (
+              <div className="space-y-6 animate-fade-in">
+                <div className="border border-gold-900/20 p-5 rounded-xl bg-stone-950/20 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <label className="flex items-center space-x-2 text-xs text-gold-300 font-semibold uppercase cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={config.printedCard?.enabled !== false}
+                        onChange={(e) => handleTextChange('printedCard.enabled', e.target.checked)}
+                        className="accent-gold-500 h-4 w-4 cursor-pointer"
+                      />
+                      <span>Show Printed Invitation Card Section</span>
+                    </label>
+                    <a
+                      href="#/printed-card"
+                      className="px-3.5 py-1.5 rounded-lg border border-gold-500/40 text-gold-300 hover:bg-gold-500 hover:text-stone-950 text-xs font-semibold uppercase tracking-[1px] transition"
+                    >
+                      View Card Page ↗
+                    </a>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="block text-[10px] text-stone-400 uppercase font-semibold">Section Title</label>
+                      <input
+                        type="text"
+                        value={config.printedCard?.title ?? 'INVITATION HARDCOPY'}
+                        onChange={(e) => handleTextChange('printedCard.title', e.target.value)}
+                        className="w-full border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="block text-[10px] text-stone-400 uppercase font-semibold">Subtitle</label>
+                      <input
+                        type="text"
+                        value={
+                          config.printedCard?.subtitle ??
+                          'View, download, or share our traditional printed wedding invitation card with family and friends.'
+                        }
+                        onChange={(e) => handleTextChange('printedCard.subtitle', e.target.value)}
+                        className="w-full border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="border border-gold-900/20 p-5 rounded-xl bg-stone-950/20 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <span className="text-xs text-gold-400 font-bold uppercase tracking-[1.5px] block">
+                        Printed Card Pages (Front / Inside / Back)
+                      </span>
+                      <span className="text-[11px] text-stone-400">
+                        Upload photos or scans of the actual printed wedding card so guests can view, download, or share on WhatsApp.
+                      </span>
+                    </div>
+                    <div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePrintedCardUpload}
+                        className="hidden"
+                        id="printed-card-upload"
+                      />
+                      <label
+                        htmlFor="printed-card-upload"
+                        className="px-4 py-2 border border-dashed border-gold-500/50 rounded-lg text-xs font-sans hover:border-gold-400 hover:text-gold-200 transition bg-stone-950/60 cursor-pointer text-gold-300 inline-block"
+                      >
+                        {uploadProgress.printedCard === 'uploading' ? 'Uploading...' : '+ Upload Card Page'}
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                    {(config.printedCard?.images || []).map((img, idx) => (
+                      <div key={img.id || idx} className="rounded-xl border border-gold-800/25 bg-stone-950/50 p-3 space-y-2.5">
+                        <div className="aspect-[3/4] rounded-lg overflow-hidden bg-stone-900 relative">
+                          <img src={img.url} alt={img.label || 'Printed card'} className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => deletePrintedCardImage(idx)}
+                            className="absolute top-2 right-2 px-2 py-1 text-[10px] rounded bg-stone-950/85 text-red-300 border border-red-800/50 hover:bg-red-600 hover:text-white cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={img.label || ''}
+                          onChange={(e) => handlePrintedCardLabel(idx, e.target.value)}
+                          className="w-full border rounded-lg py-1.5 px-2.5 text-xs bg-stone-950 border-gold-800/30 text-gold-100 focus:outline-none focus:border-gold-500"
+                          placeholder="Label (e.g. Front Page)"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  {(!config.printedCard?.images || config.printedCard.images.length === 0) && (
+                    <p className="text-xs text-stone-500 italic">
+                      No printed card images uploaded yet. Upload your card photo(s) to enable the downloadable &amp; WhatsApp-shareable page.
+                    </p>
+                  )}
                 </div>
               </div>
             )}
@@ -1034,12 +1986,11 @@ const AdminDashboard = ({ initialConfig, onSaveConfig }) => {
 
       {/* Floating Toast Notification */}
       {toast && (
-        <div className={`fixed bottom-6 left-6 z-55 max-w-sm p-4 rounded-xl border shadow-2xl transition duration-500 animate-slide-in ${
-          toast.type === 'success' ? 'bg-stone-900 border-green-800 text-green-300' : 
-          toast.type === 'warning' ? 'bg-stone-900 border-amber-800 text-amber-300' :
-          toast.type === 'info' ? 'bg-stone-900 border-blue-800 text-blue-300' :
-          'bg-stone-900 border-red-800 text-red-300'
-        }`}>
+        <div className={`fixed bottom-6 left-6 z-55 max-w-sm p-4 rounded-xl border shadow-2xl transition duration-500 animate-slide-in ${toast.type === 'success' ? 'bg-stone-900 border-green-800 text-green-300' :
+            toast.type === 'warning' ? 'bg-stone-900 border-amber-800 text-amber-300' :
+              toast.type === 'info' ? 'bg-stone-900 border-blue-800 text-blue-300' :
+                'bg-stone-900 border-red-800 text-red-300'
+          }`}>
           <div className="flex items-center space-x-2 text-xs font-sans tracking-[0.5px] uppercase font-bold">
             <span>{toast.type === 'success' ? '✅' : toast.type === 'warning' ? '⚠️' : toast.type === 'info' ? 'ℹ️' : '❌'}</span>
             <span>{toast.message}</span>

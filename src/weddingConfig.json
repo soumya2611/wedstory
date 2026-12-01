@@ -1,33 +1,77 @@
 {
   "bride": {
     "firstName": "Apsari",
-    "fullName": "Apsari ki full name",
+    "fullName": "Apsari Mohanty",
     "nickname": "Apsari",
-    "parentNames": "Apsari ke papa",
+    "parentNames": "Mrs. & Mr. Mohanty",
     "grandparentNames": "",
     "image": "/bride_image_1782369456488_images36.jpg",
     "relation": "Younger Daughter",
-    "location": "Martya Mandal"
+    "location": "Bhubaneswar, Odisha"
   },
   "groom": {
     "firstName": "Soumya",
-    "fullName": "Soumya Ranjan ",
+    "fullName": "Soumya Ranjan Behera",
     "nickname": "Lucky",
-    "parentNames": "Mr. Behera",
-    "grandparentNames": "Pubusahi,Khordha",
+    "parentNames": "Mrs. Minati Bala Behera & Mr. Dhirendra Behera",
+    "grandparentNames": "Pubusahi, Khordha",
     "image": "/groom_image_1782369460349_smiling-anime-girl-amidst-cherry-blossoms-in-warm-golden-sunlight-free-photo.jpg",
-    "relation": "Only Son"
+    "relation": "Only Son",
+    "location": "Pubusahi, Khordha"
   },
-  "weddingDate": "2047-07-04T17:00",
-  "formattedDate": "Friday, July 4, 2030",
+  "weddingDate": "2030-07-04T17:00",
+  "formattedDate": "Thursday, July 4, 2030",
   "formattedMonth": "JULY",
   "formattedDay": "04",
-  "formattedYear": "2047",
+  "formattedYear": "2030",
   "tithi": "Ashaadha Shukla Navami Tithi",
-  "invitationDesc": "With the divine grace of the Almighty and the blessings of our ancestors, we cordially invite you and your family to grace the auspicious occasion of the Vedic wedding ceremony of our beloved granddaughter.",
-  "inviter": "Mrs.Behera & Mr.Behera",
-  "credit": "Built with Love • Apsari & Soumya • 2026",
-  "footerCreditCopy": "🤝 Soumya X Ananya ",
+  "invitationDesc": "With the divine grace of the Almighty and the blessings of our ancestors, we cordially invite you and your family to grace the auspicious occasion of the Vedic wedding ceremony.",
+  "inviter": "Mrs. Minati Bala Behera & Mr. Dhirendra Behera",
+  "credit": "Built with Love • Apsari & Soumya • 2030",
+  "footerCreditCopy": "🤝 Soumya X Ananya",
+  "colorMode": "dark",
+  "themePreset": "royal-gold",
+  "ambientParticles": "both",
+  "showToran": true,
+  "storyEnabled": true,
+  "story": [
+    {
+      "id": "story_1",
+      "date": "2025",
+      "title": "First Hello",
+      "desc": "What began as an effortless conversation soon turned into endless laughter and shared dreams."
+    },
+    {
+      "id": "story_2",
+      "date": "2027",
+      "title": "The Promise",
+      "desc": "Under quiet evening skies, two families came together to bless a lifelong bond."
+    },
+    {
+      "id": "story_3",
+      "date": "July 2030",
+      "title": "Forever Begins",
+      "desc": "We cannot wait to take the sacred vows surrounded by the warmth of everyone we love."
+    }
+  ],
+  "galleryEnabled": true,
+  "gallery": [],
+  "guestInfo": {
+    "enabled": true,
+    "dressCode": "Traditional Indian Silk, Sarees & Festive Ethnic Wear",
+    "accommodation": "Warm hospitality & stay arrangements await our outstation guests near Khordha.",
+    "hostName": "Behera Family",
+    "hostPhone": "",
+    "whatsappNumber": ""
+  },
+  "rsvpEnabled": true,
+  "rsvpDeadline": "June 25, 2030",
+  "printedCard": {
+    "enabled": true,
+    "title": "INVITATION HARDCOPY",
+    "subtitle": "View, download, or share our traditional printed wedding invitation card with family and friends.",
+    "images": []
+  },
   "events": [
     {
       "id": "haldi",
@@ -35,7 +79,7 @@
       "time": "10:00 AM",
       "date": "July 03, 2030",
       "desc": "A vibrant morning ceremony filled with turmeric, music, and laughter.",
-      "venue": "Our Residence , Pubusahi",
+      "venue": "Our Residence, Pubusahi",
       "mapUrl": "https://maps.app.goo.gl/Ts1ZRR7aK641f12S6"
     },
     {
@@ -44,7 +88,7 @@
       "time": "05:00 PM",
       "date": "July 04, 2030",
       "desc": "The sacred Saat Phere around the holy fire to unite our souls for eternity.",
-      "venue": "Our Residence , Pubusahi",
+      "venue": "Our Residence, Pubusahi",
       "mapUrl": "https://maps.app.goo.gl/Ts1ZRR7aK641f12S6"
     },
     {
@@ -53,7 +97,7 @@
       "time": "08:00 PM",
       "date": "July 04, 2030",
       "desc": "A celebratory banquet feast to share blessings, dinner, and join our reception.",
-      "venue": "Our Residence , Pubusahi",
+      "venue": "Our Residence, Pubusahi",
       "mapUrl": "https://maps.app.goo.gl/Ts1ZRR7aK641f12S6"
     }
   ],
@@ -65,8 +109,8 @@
   },
   "bgImage": "",
   "envelopeBg": "",
-  "pageTitle": "Apsari & Soumya Wedding Invitation❤️",
-  "customBgCss": "<div className=\"min-h-screen w-full relative bg-black\">\n    {/* Violet Storm Background with Top Glow */}\n    <div\n      className=\"absolute inset-0 z-0\"\n      style={{\n        background: \"radial-gradient(ellipse 80% 60% at 50% 0%, rgba(139, 92, 246, 0.25), transparent 70%), #000000\",\n      }}\n    />\n  \n    {/* Your Content/Components */}\n  </div>",
+  "pageTitle": "Apsari & Soumya Wedding Invitation",
+  "customBgCss": "",
   "customBgColor": "",
   "coupleImageGrayscale": false
 }

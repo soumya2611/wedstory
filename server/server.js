@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { v2 as cloudinary } from 'cloudinary';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -13,6 +14,65 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+
+const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+
+const timingSafeEqualStr = (a, b) => {
+  const aHash = crypto.createHash('sha256').update(String(a)).digest();
+  const bHash = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(aHash, bHash);
+};
+
+const getAuthConfig = () => {
+  const username = process.env.ADMIN_USERNAME || 'admin';
+  const password = process.env.ADMIN_PASSWORD;
+
+  const secret = process.env.ADMIN_TOKEN_SECRET || (password ? crypto.createHash('sha256').update(`wedding-admin:${password}`).digest('hex') : '');
+  return { username, password, secret };
+};
+
+const createAdminToken = (username, secret) => {
+  const expiresAt = Date.now() + TOKEN_TTL_MS;
+  const payload = Buffer.from(JSON.stringify({ sub: username, exp: expiresAt })).toString('base64url');
+  const signature = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  return { token: `${payload}.${signature}`, expiresAt };
+};
+
+const verifyAdminToken = (token, secret) => {
+  if (!token || !secret || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payload, signature] = parts;
+  const expectedSig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  if (!timingSafeEqualStr(signature, expectedSig)) return null;
+  try {
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
+    if (!decoded || typeof decoded.exp !== 'number' || decoded.exp <= Date.now()) {
+      return null;
+    }
+    return decoded;
+  } catch {
+    return null;
+  }
+};
+
+const requireAdminAuth = (req, res, next) => {
+  const { password, secret } = getAuthConfig();
+  if (!password) {
+    return res.status(503).json({
+      success: false,
+      error: 'Admin authentication is not configured on the server (ADMIN_PASSWORD is missing).'
+    });
+  }
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const decoded = verifyAdminToken(token, secret);
+  if (!decoded) {
+    return res.status(401).json({ success: false, error: 'Unauthorized: Please log in again.' });
+  }
+  req.adminUser = decoded.sub;
+  return next();
+};
 
 // Middlewares
 app.use(cors({
@@ -55,6 +115,26 @@ const configSchema = new mongoose.Schema({
 
 const Config = mongoose.model('Config', configSchema);
 
+// RSVP & Blessings Schema
+const rsvpSchema = new mongoose.Schema({
+  slug: { type: String, default: 'default', index: true },
+  name: { type: String, required: true, trim: true, maxlength: 100 },
+  email: { type: String, default: '', trim: true, maxlength: 150 },
+  phone: { type: String, default: '', trim: true, maxlength: 30 },
+  attendance: { type: String, enum: ['yes', 'no'], default: 'yes' },
+  guests: { type: Number, min: 0, max: 20, default: 1 },
+  message: { type: String, default: '', trim: true, maxlength: 500 },
+  createdAt: { type: Date, default: Date.now }
+});
+
+const Rsvp = mongoose.model('Rsvp', rsvpSchema);
+
+const normalizeSlug = (slug) => String(slug || '').replace(/[^a-zA-Z0-9_-]/g, '').toLowerCase() || 'default';
+const getConfigKey = (slug) => {
+  const clean = String(slug || '').replace(/[^a-zA-Z0-9_-]/g, '').toLowerCase();
+  return clean && clean !== 'default' ? `wedding_config_${clean}` : 'wedding_config';
+};
+
 // Helper to get default config from JSON file
 const getDefaultConfig = () => {
   const configPath = path.resolve(__dirname, 'defaultConfig.json');
@@ -75,13 +155,43 @@ async function seedDefaultConfig() {
   }
 }
 
+// Admin Authentication Endpoints
+app.post('/api/admin/login', (req, res) => {
+  const { username, password } = req.body || {};
+  const auth = getAuthConfig();
+
+  if (!auth.password) {
+    return res.status(503).json({
+      success: false,
+      error: 'Admin authentication is not configured on the server (ADMIN_PASSWORD is missing).'
+    });
+  }
+
+  if (
+    typeof username !== 'string' ||
+    typeof password !== 'string' ||
+    !timingSafeEqualStr(username, auth.username) ||
+    !timingSafeEqualStr(password, auth.password)
+  ) {
+    return res.status(401).json({ success: false, error: 'Access Denied: Invalid admin credentials' });
+  }
+
+  const { token, expiresAt } = createAdminToken(auth.username, auth.secret);
+  return res.json({ success: true, token, expiresAt });
+});
+
+app.get('/api/admin/verify', requireAdminAuth, (req, res) => {
+  res.json({ success: true, authenticated: true, username: req.adminUser });
+});
+
 // REST Endpoints
 app.get('/api/config', async (req, res) => {
   try {
-    let config = await Config.findOne({ key: 'wedding_config' });
+    const configKey = getConfigKey(req.query.slug);
+    let config = await Config.findOne({ key: configKey });
     if (!config) {
       const defaultConfig = getDefaultConfig();
-      config = await Config.create({ ...defaultConfig, key: 'wedding_config' });
+      config = await Config.create({ ...defaultConfig, key: configKey });
     }
     res.json(config);
   } catch (error) {
@@ -89,17 +199,18 @@ app.get('/api/config', async (req, res) => {
   }
 });
 
-app.post('/api/save-config', async (req, res) => {
+app.post('/api/save-config', requireAdminAuth, async (req, res) => {
   try {
-    const newConfig = req.body;
-    
+    const newConfig = { ...req.body };
+    const configKey = getConfigKey(req.query.slug || req.body?.slug);
+
     // Cleanup fields to prevent database validation errors
     delete newConfig._id;
     delete newConfig.__v;
-    newConfig.key = 'wedding_config';
+    newConfig.key = configKey;
 
     const updated = await Config.findOneAndUpdate(
-      { key: 'wedding_config' },
+      { key: configKey },
       { $set: newConfig },
       { new: true, upsert: true }
     );
@@ -109,7 +220,76 @@ app.post('/api/save-config', async (req, res) => {
   }
 });
 
-app.post('/api/upload-file', async (req, res) => {
+// Public RSVP & Wishes Endpoints
+app.post('/api/rsvp', async (req, res) => {
+  try {
+    const { name, email, phone, attendance, guests, message, slug } = req.body || {};
+    if (!name || typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({ success: false, error: 'Guest name is required' });
+    }
+    const cleanAttendance = attendance === 'no' ? 'no' : 'yes';
+    const guestCount = cleanAttendance === 'no' ? 0 : Math.min(20, Math.max(1, Number(guests) || 1));
+
+    const entry = await Rsvp.create({
+      slug: normalizeSlug(slug),
+      name: name.trim().slice(0, 100),
+      email: typeof email === 'string' ? email.trim().slice(0, 150) : '',
+      phone: typeof phone === 'string' ? phone.trim().slice(0, 30) : '',
+      attendance: cleanAttendance,
+      guests: guestCount,
+      message: typeof message === 'string' ? message.trim().slice(0, 500) : ''
+    });
+
+    res.status(201).json({
+      success: true,
+      rsvp: {
+        _id: entry._id,
+        name: entry.name,
+        attendance: entry.attendance,
+        guests: entry.guests,
+        message: entry.message,
+        createdAt: entry.createdAt
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.get('/api/wishes', async (req, res) => {
+  try {
+    const slug = normalizeSlug(req.query.slug);
+    const wishes = await Rsvp.find({ slug, message: { $ne: '' } })
+      .sort({ createdAt: -1 })
+      .limit(40)
+      .select('name attendance message createdAt');
+    res.json({ success: true, wishes });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Admin RSVP Management Endpoints
+app.get('/api/rsvps', requireAdminAuth, async (req, res) => {
+  try {
+    const slug = normalizeSlug(req.query.slug);
+    const rsvps = await Rsvp.find({ slug }).sort({ createdAt: -1 });
+    res.json({ success: true, rsvps });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.delete('/api/rsvps/:id', requireAdminAuth, async (req, res) => {
+  try {
+    await Rsvp.findByIdAndDelete(req.params.id);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/upload-file', requireAdminAuth, async (req, res) => {
   try {
     const { filename, base64Data } = req.body;
     if (!base64Data) {

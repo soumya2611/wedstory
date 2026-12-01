@@ -1,6 +1,3 @@
-/* eslint-disable react-hooks/exhaustive-deps */
-/* eslint-disable react-hooks/immutability */
-/* eslint-disable react-hooks/set-state-in-effect */
 import { useState, useEffect, useRef } from 'react';
 import Cover from './components/Cover';
 import Blessings from './components/Blessings';
@@ -9,12 +6,59 @@ import Envelope from './components/Envelope';
 import CoupleProfile from './components/CoupleProfile';
 import InvitationLetter from './components/InvitationLetter';
 import SideBorders from './components/SideBorders';
+import AmbientBackdrop from './components/AmbientBackdrop';
+import OurStory from './components/OurStory';
+import PhotoGallery from './components/PhotoGallery';
+import RSVP from './components/RSVP';
+import GuestGuide from './components/GuestGuide';
+import { PrintedCard, PrintedCardPage } from './components/PrintedCard';
+import { getThemePreset } from './utils/themes';
 import weddingMusic from './assets/music/themesong.mp3';
 import lockscreenMusic from './assets/music/lockscreen.mp3';
 import bgImage from './assets/wedding_bg.png';
 import defaultConfig from './weddingConfig.json';
 import AdminDashboard from './components/AdminDashboard';
 import { API_BASE_URL } from './utils/api';
+
+// Top Scroll Progress Gold Thread
+const ScrollProgress = () => {
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100)) : 0;
+      setProgress(pct);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  return (
+    <div className="fixed top-0 left-0 right-0 h-[2px] z-50 bg-stone-900/40 pointer-events-none">
+      <div
+        className="h-full bg-gradient-to-r from-gold-700 via-gold-300 to-gold-500 shadow-[0_0_10px_rgba(220,194,108,0.8)] transition-[width] duration-150 ease-out"
+        style={{ width: `${progress}%` }}
+      />
+    </div>
+  );
+};
+
+// Delicate Gold Lotus / Diamond Divider between sections
+const SectionDivider = () => (
+  <div className="flex items-center justify-center my-8 md:my-12 px-6 select-none pointer-events-none">
+    <div className="h-[1px] w-20 sm:w-32 bg-gradient-to-r from-transparent via-gold-600/40 to-gold-500/60" />
+    <div className="mx-4 flex items-center space-x-2 text-gold-400/80">
+      <span className="w-1.5 h-1.5 rounded-full bg-gold-500/50" />
+      <svg className="w-5 h-5 animate-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3">
+        <path d="M12 3L14.5 9.5L21 12L14.5 14.5L12 21L9.5 14.5L3 12L9.5 9.5L12 3Z" fill="rgba(197,168,80,0.18)" />
+      </svg>
+      <span className="w-1.5 h-1.5 rounded-full bg-gold-500/50" />
+    </div>
+    <div className="h-[1px] w-20 sm:w-32 bg-gradient-to-l from-transparent via-gold-600/40 to-gold-500/60" />
+  </div>
+);
 
 // Custom Scroll Reveal Component using Intersection Observer
 const ScrollReveal = ({ children }) => {
@@ -29,7 +73,7 @@ const ScrollReveal = ({ children }) => {
           observer.unobserve(entry.target);
         }
       },
-      { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
+      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
     );
 
     const currentEl = domRef.current;
@@ -47,8 +91,8 @@ const ScrollReveal = ({ children }) => {
   return (
     <div
       ref={domRef}
-      className={`transition-all duration-[1200ms] cubic-bezier(0.21, 0.6, 0.35, 1) transform ${
-        isVisible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-16 scale-98'
+      className={`transition-all duration-1000 ease-out transform ${
+        isVisible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-12 scale-[0.98]'
       }`}
     >
       {children}
@@ -94,45 +138,62 @@ const Timeline = ({ events }) => {
   if (!events || events.length === 0) return null;
   
   return (
-    <section className="w-full max-w-4xl mx-auto px-6 py-20">
-      <div className="text-center mb-16">
+    <section className="relative w-full max-w-4xl mx-auto px-6 py-16 md:py-20 rounded-3xl royal-glass-card overflow-hidden">
+      {/* Subtle top and corner gold flourishes */}
+      <div className="absolute top-4 left-4 w-7 h-7 border-t border-l rounded-tl border-gold-400/35 pointer-events-none" />
+      <div className="absolute top-4 right-4 w-7 h-7 border-t border-r rounded-tr border-gold-400/35 pointer-events-none" />
+      <div className="absolute bottom-4 left-4 w-7 h-7 border-b border-l rounded-bl border-gold-400/35 pointer-events-none" />
+      <div className="absolute bottom-4 right-4 w-7 h-7 border-b border-r rounded-br border-gold-400/35 pointer-events-none" />
+
+      <div className="text-center mb-12 md:mb-14">
+        <span className="font-sans text-[10px] tracking-[4px] uppercase text-gold-500/80 font-semibold block mb-2">
+          Auspicious Ceremonies
+        </span>
         <h2 className="text-3xl md:text-4xl font-serif tracking-[4px] gold-text-gradient mb-3">
           WEDDING SCHEDULE
         </h2>
-        <div className="h-[1px] w-24 mx-auto bg-gold-500/30" />
+        <div className="flex items-center justify-center space-x-2">
+          <div className="h-[1px] w-14 bg-gradient-to-r from-transparent to-gold-500/60" />
+          <div className="w-2 h-2 rotate-45 bg-gold-500/80" />
+          <div className="h-[1px] w-14 bg-gradient-to-l from-transparent to-gold-500/60" />
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
         {events.map((event, index) => (
           <div
             key={event.id || index}
-            className="border transition-all duration-500 rounded-xl p-6 relative overflow-hidden group flex flex-col justify-between bg-stone-900/40 border-gold-800/20 hover:border-gold-500/40 shadow-black/50 hover:shadow-[0_0_20px_rgba(197,168,80,0.1)]"
+            className="border transition-all duration-500 rounded-2xl p-6 relative overflow-hidden group flex flex-col justify-between bg-stone-950/60 border-gold-700/25 hover:border-gold-400/50 shadow-[0_10px_30px_rgba(0,0,0,0.45)] hover:shadow-[0_12px_36px_rgba(197,168,80,0.16)] hover:-translate-y-1"
           >
+            {/* Top gold accent shimmer line */}
+            <div className="absolute top-0 left-6 right-6 h-[1px] bg-gradient-to-r from-transparent via-gold-400/40 to-transparent opacity-60 group-hover:opacity-100 transition-opacity" />
             {/* Background sparkle effect */}
-            <div className="absolute top-[-20%] right-[-10%] w-32 h-32 bg-gold-500/5 rounded-full blur-2xl group-hover:bg-gold-500/10 transition-all duration-500" />
+            <div className="absolute top-[-20%] right-[-10%] w-36 h-36 bg-gold-500/5 rounded-full blur-2xl group-hover:bg-gold-500/15 transition-all duration-500 pointer-events-none" />
             
             <div>
-              <div className="flex items-center space-x-3 mb-4">
-                <div className="p-2.5 border rounded-lg group-hover:scale-110 transition-all duration-300 bg-stone-950 border-gold-600/30 text-gold-400">
+              <div className="flex items-center space-x-3.5 mb-4">
+                <div className="p-3 border rounded-xl group-hover:scale-110 transition-all duration-300 bg-gradient-to-br from-stone-900 to-stone-950 border-gold-500/35 text-gold-400 shadow-[0_0_15px_rgba(197,168,80,0.1)]">
                   {getEventIcon(event)}
                 </div>
                 <div>
-                  <h3 className="font-serif text-lg font-bold tracking-[1px] text-gold-200 animate-pulse-slow">
+                  <h3 className="font-serif text-lg md:text-xl font-bold tracking-[1px] text-gold-100 group-hover:text-gold-200 transition-colors">
                     {event.title}
                   </h3>
-                  <div className="text-[10px] font-sans tracking-[1.5px] uppercase text-stone-400">
+                  <div className="inline-block text-[10px] font-sans tracking-[1.5px] uppercase text-gold-400/80 font-semibold mt-0.5">
                     {event.date}
                   </div>
                 </div>
               </div>
-              <p className="text-xs md:text-sm font-sans leading-relaxed mb-4 text-stone-300">
+              <p className="text-xs md:text-sm font-sans leading-relaxed mb-5 text-stone-300/95">
                 {event.desc}
               </p>
             </div>
 
-            <div className="border-t pt-4 mt-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-gold-900/20">
+            <div className="border-t pt-4 mt-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-gold-800/25">
               <div className="flex flex-col">
-                <span className="text-[10px] font-sans tracking-[1.5px] uppercase text-gold-500/70 font-semibold">TIME & VENUE</span>
+                <span className="text-[9px] font-sans tracking-[2px] uppercase text-gold-500/75 font-semibold mb-0.5">
+                  TIME & VENUE
+                </span>
                 <span className="text-xs font-sans font-semibold text-gold-100">{event.time}</span>
                 <span className="text-xs font-sans italic text-stone-400">{event.venue}</span>
               </div>
@@ -141,17 +202,117 @@ const Timeline = ({ events }) => {
                   href={event.mapUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center space-x-2 border text-xs py-2 px-4 rounded transition-all duration-300 font-sans tracking-[1px] border-gold-500/30 hover:border-gold-500 hover:bg-gold-500 hover:text-stone-950 text-gold-400"
+                  className="inline-flex items-center justify-center space-x-2 border text-xs py-2 px-4 rounded-lg transition-all duration-300 font-sans tracking-[1px] border-gold-500/35 bg-stone-900/60 hover:border-gold-400 hover:bg-gradient-to-r hover:from-gold-500 hover:to-gold-600 hover:text-stone-950 font-semibold text-gold-300 shadow-sm"
                 >
-                  <span>Google Map</span>
+                  <span>Directions</span>
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                   </svg>
                 </a>
               )}
             </div>
           </div>
         ))}
+      </div>
+    </section>
+  );
+};
+
+// Calendar Download & Share Invitation Bar
+const InviteActions = ({ config }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleDownloadCalendar = () => {
+    const startRaw = config?.weddingDate ? new Date(config.weddingDate) : new Date('2026-07-04T17:00:00');
+    const start = Number.isNaN(startRaw.getTime()) ? new Date('2026-07-04T17:00:00') : startRaw;
+    const end = new Date(start.getTime() + 4 * 60 * 60 * 1000);
+    const fmt = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+
+    const couple = `${config?.bride?.firstName || 'Bride'} & ${config?.groom?.firstName || 'Groom'}`;
+    const venue = config?.events?.[0]?.venue || 'Wedding Venue';
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//WedStory//Wedding Invitation//EN',
+      'BEGIN:VEVENT',
+      `UID:wedding-${start.getTime()}@wedstory`,
+      `DTSTAMP:${fmt(new Date())}`,
+      `DTSTART:${fmt(start)}`,
+      `DTEND:${fmt(end)}`,
+      `SUMMARY:${couple} Wedding Ceremony`,
+      `DESCRIPTION:${(config?.invitationDesc || 'Join us to celebrate our wedding!').replace(/\r?\n/g, ' ')}`,
+      `LOCATION:${venue}`,
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].join('\r\n');
+
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${couple.replace(/[^a-zA-Z0-9]+/g, '_')}_Wedding.ics`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleShare = async () => {
+    const shareUrl = window.location.origin + window.location.pathname;
+    const couple = `${config?.bride?.firstName || 'Bride'} & ${config?.groom?.firstName || 'Groom'}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: config?.pageTitle || `${couple} Wedding Invitation`,
+          text: `You are cordially invited to the wedding of ${couple}!`,
+          url: shareUrl
+        });
+        return;
+      } catch {
+        // Fallback to clipboard if share is dismissed
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
+  return (
+    <section className="w-full max-w-2xl mx-auto px-6">
+      <div className="royal-glass-card rounded-2xl p-6 sm:p-8 text-center">
+        <p className="font-sans text-[10px] tracking-[3px] uppercase text-gold-400/80 font-semibold mb-2">
+          Save & Share The Joy
+        </p>
+        <h3 className="font-serif text-xl sm:text-2xl text-gold-100 tracking-[1.5px] mb-5">
+          We Can&apos;t Wait To Celebrate With You
+        </h3>
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+          <button
+            type="button"
+            onClick={handleDownloadCalendar}
+            className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-600 via-gold-500 to-gold-600 hover:from-gold-500 hover:to-gold-400 text-stone-950 font-sans text-xs font-bold tracking-[1.5px] uppercase shadow-[0_4px_20px_rgba(197,168,80,0.25)] transition-all duration-300 cursor-pointer active:scale-95"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span>Add To Calendar</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleShare}
+            className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-5 py-2.5 rounded-xl border border-gold-500/35 bg-stone-950/60 hover:border-gold-400 hover:bg-stone-900 text-gold-200 font-sans text-xs font-semibold tracking-[1.5px] uppercase transition-all duration-300 cursor-pointer active:scale-95"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+            </svg>
+            <span>{copied ? 'Invitation Link Copied!' : 'Share Invitation'}</span>
+          </button>
+        </div>
       </div>
     </section>
   );
@@ -413,7 +574,7 @@ const resolveStandardTailwindColor = (colorStr) => {
       violet: { 50: '#f5f3ff', 100: '#ede9fe', 200: '#ddd6fe', 300: '#c4b5fd', 400: '#a78bfa', 500: '#8b5cf6', 600: '#7c3aed', 700: '#6d28d9', 800: '#5b21b6', 900: '#4c1d95', 950: '#2e1065' },
       purple: { 50: '#faf5ff', 100: '#f3e8ff', 200: '#e9d5ff', 300: '#d8b4fe', 400: '#c084fc', 500: '#a855f7', 600: '#9333ea', 700: '#7e22ce', 800: '#6b21a8', 900: '#581c87', 950: '#3b0764' },
       fuchsia: { 50: '#fdf4ff', 100: '#fae8ff', 200: '#f5d0fe', 300: '#f0abfc', 400: '#e879f9', 500: '#d946ef', 600: '#c026d3', 700: '#a21caf', 800: '#86198f', 900: '#701a75', 950: '#4a044e' },
-      pink: { 50: '#fdf2f8', 100: '#fce7f3', 200: '#fbcfe8', 300: '#f472b6', 400: '#f472b6', 500: '#ec4899', 600: '#db2777', 700: '#be185d', 900: '#831843', 950: '#500724' },
+      pink: { 50: '#fdf2f8', 100: '#fce7f3', 200: '#fbcfe8', 300: '#f9a8d4', 400: '#f472b6', 500: '#ec4899', 600: '#db2777', 700: '#be185d', 800: '#9d174d', 900: '#831843', 950: '#500724' },
       rose: { 50: '#fff1f2', 100: '#ffe4e6', 200: '#fecdd3', 300: '#fda4af', 400: '#fb7185', 500: '#f43f5e', 600: '#e11d48', 700: '#be123c', 800: '#9f1239', 900: '#881337', 950: '#4c051e' }
     };
     if (families[family] && families[family][shade]) {
@@ -545,6 +706,19 @@ const parseBgCssToStyle = (input, customBgColor) => {
     return s.trim();
   };
 
+  const applyBgValue = (value, isShorthand) => {
+    if (!value) return;
+    if (isShorthand) {
+      // Avoid mixing React shorthand `background` with longhand `backgroundColor`/`backgroundImage`
+      delete styles.backgroundColor;
+      delete styles.backgroundImage;
+      styles.background = value;
+    } else {
+      delete styles.background;
+      styles.backgroundImage = value;
+    }
+  };
+
   const isHtmlOrJsx = cleaned.includes('<') || cleaned.includes('style={{') || cleaned.includes('className=');
 
   if (isHtmlOrJsx) {
@@ -552,41 +726,29 @@ const parseBgCssToStyle = (input, customBgColor) => {
     const bgMatch = cleaned.match(/background\s*:\s*(`[\s\S]*?`|'[\s\S]*?'|"[\s\S]*?"|[^,}]+)/);
     const bgColorMatch = cleaned.match(/backgroundColor\s*:\s*(`[\s\S]*?`|'[\s\S]*?'|"[\s\S]*?"|[^,}]+)/);
 
-    let foundBg = '';
     if (bgImgMatch) {
-      foundBg = stripQuotes(bgImgMatch[1]);
+      applyBgValue(stripQuotes(bgImgMatch[1]), false);
     } else if (bgMatch) {
-      foundBg = stripQuotes(bgMatch[1]);
+      applyBgValue(stripQuotes(bgMatch[1]), true);
     }
 
-    if (foundBg) {
-      styles.backgroundImage = foundBg;
-      styles.background = foundBg;
-    }
-
-    if (bgColorMatch) {
+    if (bgColorMatch && !styles.background) {
       styles.backgroundColor = resolveColor(stripQuotes(bgColorMatch[1]));
     }
 
     const classMatch = cleaned.match(/className\s*=\s*["']([^"']*)["']/);
     if (classMatch) {
       const classes = classMatch[1];
-      const hexMatch = classes.match(/bg-\[([^\]]+)\]/);
-      if (hexMatch) {
-        styles.backgroundColor = hexMatch[1];
-      }
-      
       const tailwindStyles = parseTailwindClasses(classes);
       if (tailwindStyles.backgroundImage) {
-        styles.backgroundImage = tailwindStyles.backgroundImage;
-        styles.background = tailwindStyles.backgroundImage;
+        applyBgValue(tailwindStyles.backgroundImage, false);
       }
-      if (tailwindStyles.backgroundColor) {
+      if (tailwindStyles.backgroundColor && !styles.background) {
         styles.backgroundColor = tailwindStyles.backgroundColor;
       }
     }
 
-    if (styles.backgroundImage) {
+    if (styles.backgroundImage || styles.background) {
       return styles;
     }
   }
@@ -596,23 +758,17 @@ const parseBgCssToStyle = (input, customBgColor) => {
   const cssBgMatch = cleaned.match(/background\s*:\s*([\s\S]*?)(?:;|$)/i);
   const cssBgColorMatch = cleaned.match(/background-color\s*:\s*([\s\S]*?)(?:;|$)/i);
 
-  let foundCssBg = '';
   if (cssBgImgMatch) {
-    foundCssBg = stripQuotes(cssBgImgMatch[1].trim());
+    applyBgValue(stripQuotes(cssBgImgMatch[1].trim()), false);
   } else if (cssBgMatch) {
-    foundCssBg = stripQuotes(cssBgMatch[1].trim());
+    applyBgValue(stripQuotes(cssBgMatch[1].trim()), true);
   }
 
-  if (foundCssBg) {
-    styles.backgroundImage = foundCssBg;
-    styles.background = foundCssBg;
-  }
-
-  if (cssBgColorMatch) {
+  if (cssBgColorMatch && !styles.background) {
     styles.backgroundColor = resolveColor(stripQuotes(cssBgColorMatch[1].trim()));
   }
 
-  if (styles.backgroundImage) {
+  if (styles.backgroundImage || styles.background) {
     return styles;
   }
 
@@ -621,22 +777,36 @@ const parseBgCssToStyle = (input, customBgColor) => {
   if (isClassList) {
     const tailwindStyles = parseTailwindClasses(cleaned);
     if (tailwindStyles.backgroundImage) {
-      styles.backgroundImage = tailwindStyles.backgroundImage;
-      styles.background = tailwindStyles.backgroundImage;
+      applyBgValue(tailwindStyles.backgroundImage, false);
     }
     if (tailwindStyles.backgroundColor) {
       styles.backgroundColor = tailwindStyles.backgroundColor;
     }
-    if (styles.backgroundImage || styles.backgroundColor) {
+    if (tailwindStyles.backgroundImage || tailwindStyles.backgroundColor) {
       return styles;
     }
   }
 
   // Fallback: treat the entire string as the raw value of the gradient / image
   const rawBg = stripQuotes(cleaned);
-  styles.backgroundImage = rawBg;
-  styles.background = rawBg;
+  applyBgValue(rawBg, false);
   return styles;
+};
+
+const getInitialConfig = () => {
+  try {
+    const preview = localStorage.getItem('wedding_invitation_config_preview');
+    if (preview) {
+      return JSON.parse(preview);
+    }
+    const saved = localStorage.getItem('wedding_invitation_config');
+    if (saved) {
+      return JSON.parse(saved);
+    }
+  } catch (e) {
+    console.error("Failed to parse config from localStorage:", e);
+  }
+  return defaultConfig;
 };
 
 // Main App Assembler
@@ -646,26 +816,44 @@ function App() {
   const [showAutoPlayPrompt, setShowAutoPlayPrompt] = useState(false);
   const [showEnvelope, setShowEnvelope] = useState(true);
 
-  // Routing and Configuration State
+  // Routing, URL personalization, and Configuration State
   const [hash, setHash] = useState(window.location.hash);
-  
-  const getInitialConfig = () => {
-    try {
-      const preview = localStorage.getItem('wedding_invitation_config_preview');
-      if (preview) {
-        return JSON.parse(preview);
-      }
-      const saved = localStorage.getItem('wedding_invitation_config');
-      if (saved) {
-        return JSON.parse(saved);
-      }
-    } catch (e) {
-      console.error("Failed to parse config from localStorage:", e);
-    }
-    return defaultConfig;
-  };
+  const [config, setConfig] = useState(getInitialConfig);
+  const searchParams = new URLSearchParams(window.location.search);
+  const guestName = (searchParams.get('to') || searchParams.get('guest') || '').trim();
+  const cardSlug = (searchParams.get('card') || searchParams.get('slug') || 'default')
+    .replace(/[^a-zA-Z0-9_-]/g, '')
+    .toLowerCase() || 'default';
 
-  const [config, setConfig] = useState(getInitialConfig());
+  const activeTheme = getThemePreset(config?.themePreset);
+  const colorMode = config?.colorMode === 'light' ? 'light' : 'dark';
+  const isLight = colorMode === 'light';
+
+  // Derive media and style configuration before hooks to avoid TDZ issues
+  const isLockscreenEnabled = config?.music?.lockscreenEnabled !== false;
+  const isThemesongEnabled = config?.music?.themesongEnabled !== false;
+
+  const currentLockscreen = isLockscreenEnabled
+    ? (config?.music?.lockscreen || lockscreenMusic)
+    : '';
+
+  const currentThemesong = isThemesongEnabled
+    ? (config?.music?.themesong || weddingMusic)
+    : '';
+
+  const currentBgImage = config?.bgImage || bgImage;
+  const hasImageBg = Boolean(config?.bgImage) || (!config?.customBgCss && !config?.themePreset);
+
+  const customBgStyle = config?.bgImage
+    ? { backgroundImage: `url(${config.bgImage})` }
+    : config?.customBgCss
+      ? parseBgCssToStyle(config.customBgCss, config.customBgColor)
+      : config?.themePreset
+        ? { backgroundImage: activeTheme.cssPattern }
+        : { backgroundImage: `url(${currentBgImage})` };
+
+  const hasEnvelopeMusic = isLockscreenEnabled && !!currentLockscreen;
+  const hasThemesongMusic = isThemesongEnabled && !!currentThemesong;
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -677,14 +865,11 @@ function App() {
   }, []);
 
   useEffect(() => {
-    // Load local cache immediately for instant response
-    const local = getInitialConfig();
-    setConfig(local);
-
     // Fetch fresh database config in the background
     const fetchConfig = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/config`);
+        const slugParam = cardSlug !== 'default' ? `?slug=${encodeURIComponent(cardSlug)}` : '';
+        const res = await fetch(`${API_BASE_URL}/api/config${slugParam}`);
         if (!res.ok) throw new Error('Database fetch failed');
         const dbConfig = await res.json();
         
@@ -705,11 +890,16 @@ function App() {
     };
 
     fetchConfig();
-  }, [hash]);
+  }, [hash, cardSlug]);
 
   useEffect(() => {
     document.title = config?.pageTitle || 'Wedding Invitation';
   }, [config?.pageTitle]);
+
+  useEffect(() => {
+    document.documentElement.style.backgroundColor =
+      hash === '#/admin' ? '#121110' : isLight ? '#faf4e8' : '#121110';
+  }, [hash, isLight]);
 
   const handleSaveConfig = (newConfig) => {
     setConfig(newConfig);
@@ -720,7 +910,7 @@ function App() {
   // Play lockscreen music on mount/user interaction while envelope is visible
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !currentLockscreen) return;
+    if (hash === '#/admin' || !showEnvelope || !audio || !currentLockscreen) return;
 
     const playLockscreenMusic = () => {
       // Only play lockscreen music if envelope is still visible and not already playing
@@ -752,7 +942,7 @@ function App() {
       window.removeEventListener('click', handleInteraction);
       window.removeEventListener('touchstart', handleInteraction);
     };
-  }, [hash]); // Re-run when switching back from admin dashboard
+  }, [hash, showEnvelope, currentLockscreen]);
 
   const togglePlay = () => {
     const audio = audioRef.current;
@@ -818,41 +1008,72 @@ function App() {
 
   // Render Admin Dashboard Route
   if (hash === '#/admin') {
-    return <AdminDashboard initialConfig={config} onSaveConfig={handleSaveConfig} />;
+    return <AdminDashboard initialConfig={config} onSaveConfig={handleSaveConfig} slug={cardSlug} />;
   }
 
-  const isLockscreenEnabled = config?.music?.lockscreenEnabled !== false;
-  const isThemesongEnabled = config?.music?.themesongEnabled !== false;
+  // Render Standalone Printed Hardcopy Card Route
+  if (hash === '#/printed-card' || hash === '#/hardcopy') {
+    return (
+      <div
+        data-theme={colorMode}
+        className="invitation-root relative min-h-screen text-stone-200 overflow-x-hidden selection:bg-gold-500 selection:text-stone-950"
+        style={{ backgroundColor: resolveColor(config.customBgColor) || (isLight ? '#faf4e8' : activeTheme.baseBg) || '#0c0a09' }}
+      >
+        <AmbientBackdrop
+          bgStyle={customBgStyle}
+          hasImageBg={hasImageBg}
+          themePreset={config?.themePreset}
+          particleMode={config?.ambientParticles || 'both'}
+          isLight={isLight}
+        />
+        <SideBorders />
+        <PrintedCardPage
+          config={config}
+          guestName={guestName}
+          onBack={() => {
+            window.location.hash = '';
+          }}
+        />
+      </div>
+    );
+  }
 
-  const currentLockscreen = isLockscreenEnabled 
-    ? (config.music?.lockscreen || lockscreenMusic) 
-    : '';
-
-  const currentThemesong = isThemesongEnabled 
-    ? (config.music?.themesong || weddingMusic) 
-    : '';
-
-  const currentBgImage = config.bgImage || bgImage;
-
-  const isTailwindBg = config.customBgCss && 
-    !config.customBgCss.includes('(') && 
-    !config.customBgCss.includes('{') && 
-    !config.customBgCss.includes(':');
-
-  const customBgStyle = config.customBgCss
-    ? parseBgCssToStyle(config.customBgCss, config.customBgColor)
-    : {
-        backgroundImage: `url(${currentBgImage})`
-      };
-
-  const hasEnvelopeMusic = isLockscreenEnabled && !!currentLockscreen;
-  const hasThemesongMusic = isThemesongEnabled && !!currentThemesong;
+  const showBlessings = config?.blessings?.enabled !== false;
+  const showStory = config?.storyEnabled !== false && Array.isArray(config?.story) && config.story.length > 0;
+  const showGallery = config?.galleryEnabled !== false && Array.isArray(config?.gallery) && config.gallery.length > 0;
+  const showPrintedCard =
+    config?.printedCard?.enabled !== false &&
+    Array.isArray(config?.printedCard?.images) &&
+    config.printedCard.images.some((img) => img?.url);
+  const showGuestGuide =
+    config?.guestInfo?.enabled !== false &&
+    Boolean(
+      config?.guestInfo?.dressCode ||
+        config?.guestInfo?.accommodation ||
+        config?.guestInfo?.hostName ||
+        config?.guestInfo?.hostPhone ||
+        config?.guestInfo?.whatsappNumber
+    );
+  const showRsvp = config?.rsvpEnabled !== false;
 
   return (
     <div 
-      className="relative min-h-screen text-stone-200 overflow-x-hidden selection:bg-gold-500 selection:text-stone-950"
-      style={{ backgroundColor: resolveColor(config.customBgColor) || '#0c0a09' }}
+      data-theme={colorMode}
+      className="invitation-root relative min-h-screen text-stone-200 overflow-x-hidden selection:bg-gold-500 selection:text-stone-950"
+      style={{ backgroundColor: resolveColor(config.customBgColor) || (isLight ? '#faf4e8' : activeTheme.baseBg) || '#0c0a09' }}
     >
+      {/* Top Scroll Progress Gold Thread */}
+      <ScrollProgress />
+
+      {/* Unified Living Page Background (Seamless across Cover & all sections) */}
+      <AmbientBackdrop
+        bgStyle={customBgStyle}
+        hasImageBg={hasImageBg}
+        themePreset={config?.themePreset}
+        particleMode={config?.ambientParticles || 'both'}
+        isLight={isLight}
+      />
+
       {/* Envelope Opening Gatekeeper Overlay */}
       {showEnvelope && (
         <Envelope
@@ -860,11 +1081,13 @@ function App() {
           onUnlock={handleUnlockInvitation}
           onOpen={handleOpenInvitation}
           hasEnvelopeMusic={hasEnvelopeMusic}
+          guestName={guestName}
+          isLight={isLight}
         />
       )}
 
       {/* Background Music Audio Element (Starts with lockscreen loops) */}
-      <audio ref={audioRef} src={currentLockscreen} loop preload="auto" />
+      <audio ref={audioRef} src={currentLockscreen || undefined} loop preload="auto" />
 
       {/* Ornate Traditional Side Borders (Left and Right Viewport Edges) */}
       <SideBorders />
@@ -876,65 +1099,110 @@ function App() {
         togglePlay={togglePlay}
         showAutoPlayPrompt={showAutoPlayPrompt}
         customBgStyle={customBgStyle}
-        isTailwindBg={isTailwindBg}
         hasMusic={hasThemesongMusic}
+        isLight={isLight}
       />
 
-      {/* Scrollable Content Container with Blurry Dark Background */}
-      <div className="relative z-10 pb-24 overflow-hidden isolate">
-        {/* Custom background pattern or blurry image layer */}
-        <div
-          className={`absolute inset-0 -z-10 translate-z-0 ${
-            config.customBgCss 
-              ? (isTailwindBg ? config.customBgCss : '') 
-              : 'bg-cover bg-center bg-no-repeat blur-[16px] scale-110 opacity-60'
-          }`}
-          style={customBgStyle}
-        />
-        {/* Dark charcoal overlay layer to ensure text readability */}
-        <div 
-          className="absolute inset-0 bg-stone-950 -z-10" 
-          style={{ opacity: config.customBgCss ? 0.35 : 0.85 }}
-        />
-
+      {/* Scrollable Content Container flowing seamlessly over the unified backdrop */}
+      <main className="relative z-10 pb-20 px-4 sm:px-6 space-y-6 md:space-y-10">
         {/* Couple Profile Section */}
         <ScrollReveal>
           <CoupleProfile config={config} />
         </ScrollReveal>
 
-        {/* Blessings Section */}
-        <ScrollReveal>
-          <Blessings config={config} />
-        </ScrollReveal>
+        {showStory && (
+          <>
+            <SectionDivider />
+            <ScrollReveal>
+              <OurStory config={config} />
+            </ScrollReveal>
+          </>
+        )}
+
+        {showGallery && (
+          <>
+            <SectionDivider />
+            <ScrollReveal>
+              <PhotoGallery config={config} />
+            </ScrollReveal>
+          </>
+        )}
+
+        {showBlessings && (
+          <>
+            <SectionDivider />
+            <ScrollReveal>
+              <Blessings config={config} />
+            </ScrollReveal>
+          </>
+        )}
+
+        <SectionDivider />
 
         {/* Invitation Letter Section */}
         <ScrollReveal>
-          <InvitationLetter config={config} />
+          <InvitationLetter config={config} guestName={guestName} />
         </ScrollReveal>
+
+        <SectionDivider />
 
         {/* Date Reveal Section */}
         <ScrollReveal>
           <DateReveal config={config} />
         </ScrollReveal>
 
+        <SectionDivider />
+
         {/* Event Schedule Timeline Section */}
         <ScrollReveal>
           <Timeline events={config.events} />
         </ScrollReveal>
 
-        {/* RSVP Section */}
-        {/* <ScrollReveal>
-          <RSVP />
-        </ScrollReveal> */}
+        {showGuestGuide && (
+          <>
+            <SectionDivider />
+            <ScrollReveal>
+              <GuestGuide config={config} />
+            </ScrollReveal>
+          </>
+        )}
+
+        {showRsvp && (
+          <>
+            <SectionDivider />
+            <ScrollReveal>
+              <RSVP config={config} guestName={guestName} slug={cardSlug} />
+            </ScrollReveal>
+          </>
+        )}
+
+        {showPrintedCard && (
+          <>
+            <SectionDivider />
+            <ScrollReveal>
+              <PrintedCard config={config} guestName={guestName} />
+            </ScrollReveal>
+          </>
+        )}
+
+        <SectionDivider />
+
+        {/* Save Date & Share Actions */}
+        <ScrollReveal>
+          <InviteActions config={config} />
+        </ScrollReveal>
 
         {/* Footer Credit */}
-        <footer className="text-center pt-16 pb-8 px-4 text-[25px] font-sans tracking-[2px] uppercase select-none text-stone-500">
-          {config.credit}
+        <footer className="text-center pt-14 pb-6 px-4 select-none space-y-4">
+          <div className="h-[1px] w-32 mx-auto bg-gradient-to-r from-transparent via-gold-500/40 to-transparent" />
+          <p className="text-sm sm:text-base font-serif tracking-[3px] uppercase gold-text-gradient opacity-90">
+            {config.credit}
+          </p>
+          <p className="text-[10px] font-sans tracking-[6px] uppercase text-stone-500">
+            {config.footerCreditCopy}
+          </p>
         </footer>
-        <footer className="text-center pt-25 pb-2 px-4 text-[9px] font-sans tracking-[10px] uppercase select-none text-stone-500">
-          {config.footerCreditCopy}
-        </footer>
-      </div>
+      </main>
     </div>
   );
 }
