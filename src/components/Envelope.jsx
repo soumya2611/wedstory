@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { getOrderedCouple } from '../utils/coupleOrder';
 
 // Floating Golden Dust Particle Field
 const GoldDust = () => {
@@ -131,6 +132,8 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
   };
 
   if (isUnmounted) return null;
+
+  const { first, second } = getOrderedCouple(config);
 
   return (
     <div
@@ -419,7 +422,7 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
             isLight ? 'drop-shadow-[0_2px_10px_rgba(176,130,34,0.2)]' : 'drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]'
           }`}
         >
-          {config?.bride?.firstName} &amp; {config?.groom?.firstName}
+          {first?.firstName} &amp; {second?.firstName}
         </h2>
 
         {/* Elegant Gold Divider */}

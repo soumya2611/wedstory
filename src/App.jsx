@@ -18,6 +18,7 @@ import lockscreenMusic from './assets/music/lockscreen.mp3';
 import bgImage from './assets/wedding_bg.png';
 import defaultConfig from './weddingConfig.json';
 import { API_BASE_URL } from './utils/api';
+import { formatCoupleNames } from './utils/coupleOrder';
 
 const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
 
@@ -243,7 +244,7 @@ const InviteActions = ({ config }) => {
     const end = new Date(start.getTime() + 4 * 60 * 60 * 1000);
     const fmt = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
 
-    const couple = `${config?.bride?.firstName || 'Bride'} & ${config?.groom?.firstName || 'Groom'}`;
+    const couple = formatCoupleNames(config);
     const venue = config?.events?.[0]?.venue || 'Wedding Venue';
     const ics = [
       'BEGIN:VCALENDAR',
@@ -274,7 +275,7 @@ const InviteActions = ({ config }) => {
 
   const handleShare = async () => {
     const shareUrl = window.location.origin + window.location.pathname;
-    const couple = `${config?.bride?.firstName || 'Bride'} & ${config?.groom?.firstName || 'Groom'}`;
+    const couple = formatCoupleNames(config);
     if (navigator.share) {
       try {
         await navigator.share({

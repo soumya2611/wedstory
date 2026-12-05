@@ -633,6 +633,60 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
             {/* TAB CONTENT: Couple Profile */}
             {activeTab === 'couple' && (
               <div className="space-y-8 animate-fade-in">
+                {/* Invitation Side / Name Display Order */}
+                <div className="border border-gold-900/20 p-5 rounded-xl bg-stone-950/30 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                    <label className="block text-xs text-stone-300 font-semibold uppercase tracking-wider">
+                      Invitation Side (Name Display Order)
+                    </label>
+                    <span className="text-[11px] text-stone-400">
+                      Controls which name &amp; family appears first across the lock screen, cover, profile, and letter
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    {[
+                      {
+                        value: 'bride',
+                        title: "Bride's Side (Bride First)",
+                        preview: `${config.bride.firstName || 'Bride'} & ${config.groom.firstName || 'Groom'}`,
+                      },
+                      {
+                        value: 'groom',
+                        title: "Groom's Side (Groom First)",
+                        preview: `${config.groom.firstName || 'Groom'} & ${config.bride.firstName || 'Bride'}`,
+                      },
+                    ].map((option) => {
+                      const isSelected = (config.nameOrder || 'bride') === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          onClick={() => handleTextChange('nameOrder', option.value)}
+                          className={`text-left p-4 rounded-xl border transition cursor-pointer ${
+                            isSelected
+                              ? 'border-gold-500 bg-gold-500/10 shadow-[0_0_20px_rgba(197,168,80,0.12)]'
+                              : 'border-gold-800/25 bg-stone-950/50 hover:border-gold-600/40'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className={`text-xs font-semibold uppercase tracking-wider ${isSelected ? 'text-gold-300' : 'text-stone-300'}`}>
+                              {option.title}
+                            </span>
+                            <span
+                              className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                                isSelected ? 'border-gold-400 bg-gold-400' : 'border-stone-600'
+                              }`}
+                            >
+                              {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-stone-950" />}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 font-serif text-base text-gold-100">{option.preview}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   {/* Bride Section */}
                   <div className="space-y-4 border border-gold-900/10 p-5 rounded-xl bg-stone-950/20">

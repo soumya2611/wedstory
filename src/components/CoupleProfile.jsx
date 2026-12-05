@@ -1,10 +1,62 @@
 import brideImg from '../assets/bride_portrait.png';
 import groomImg from '../assets/groom_portrait.png';
+import { getOrderedCouple } from '../utils/coupleOrder';
 
 /**
  * CoupleProfile Component (Meet the Bride & Groom)
  */
 const CoupleProfile = ({ config }) => {
+  const { first, second, firstRole, secondRole } = getOrderedCouple(config);
+
+  const renderProfileCard = (person, role) => {
+    const isBride = role === 'bride';
+    const fallbackImg = isBride ? brideImg : groomImg;
+    const roleLabel = isBride ? 'The Bride' : 'The Groom';
+    const altText = `${isBride ? 'Bride' : 'Groom'} ${person?.firstName || (isBride ? 'Bride' : 'Groom')}`;
+    const locationText = person?.location || person?.grandparentNames;
+
+    return (
+      <div className="flex-1 w-full max-w-xs group">
+        <div className="relative rounded-2xl p-3.5 bg-stone-950/80 border border-gold-700/25 shadow-2xl transition-all duration-500 hover:border-gold-400/55 hover:shadow-[0_14px_40px_rgba(197,168,80,0.2)] hover:-translate-y-1">
+          {/* Corner decorative brackets */}
+          <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-gold-500/35 group-hover:border-gold-400/80 transition duration-500" />
+          <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-gold-500/35 group-hover:border-gold-400/80 transition duration-500" />
+          <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-gold-500/35 group-hover:border-gold-400/80 transition duration-500" />
+          <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-gold-500/35 group-hover:border-gold-400/80 transition duration-500" />
+
+          {/* Portrait Image */}
+          <div className="relative overflow-hidden rounded-xl aspect-[4/5] bg-stone-900">
+            <img
+              src={person?.image || fallbackImg}
+              alt={altText}
+              loading="lazy"
+              decoding="async"
+              className={`w-full h-full object-cover brightness-95 group-hover:brightness-105 group-hover:scale-105 transition duration-700 ${
+                config?.coupleImageGrayscale !== false ? 'grayscale' : ''
+              }`}
+            />
+            <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-stone-950/80 to-transparent pointer-events-none" />
+          </div>
+
+          {/* Details */}
+          <div className="mt-5 mb-2 px-1">
+            <h3 className="text-xl md:text-2xl font-serif tracking-[1px] text-gold-100">
+              {person?.fullName}
+            </h3>
+            <p className="text-[10px] font-sans tracking-[2.5px] uppercase text-gold-400/80 mt-1.5 font-semibold">
+              {roleLabel}
+            </p>
+            {locationText && (
+              <p className="text-[11px] font-sans italic text-stone-400 mt-1">
+                {locationText}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <section className="relative w-full max-w-4xl mx-auto px-6 py-16 md:py-20 text-center rounded-3xl royal-glass-card overflow-hidden">
       {/* Decorative Corner Accents */}
@@ -40,45 +92,7 @@ const CoupleProfile = ({ config }) => {
 
         {/* Profile Card Layout */}
         <div className="flex flex-col md:flex-row items-center justify-center gap-8 md:gap-10 lg:gap-14 max-w-3xl mx-auto">
-          {/* BRIDE SIDE */}
-          <div className="flex-1 w-full max-w-xs group">
-            <div className="relative rounded-2xl p-3.5 bg-stone-950/80 border border-gold-700/25 shadow-2xl transition-all duration-500 hover:border-gold-400/55 hover:shadow-[0_14px_40px_rgba(197,168,80,0.2)] hover:-translate-y-1">
-              {/* Corner decorative brackets */}
-              <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-gold-500/35 group-hover:border-gold-400/80 transition duration-500" />
-              <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-gold-500/35 group-hover:border-gold-400/80 transition duration-500" />
-              <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-gold-500/35 group-hover:border-gold-400/80 transition duration-500" />
-              <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-gold-500/35 group-hover:border-gold-400/80 transition duration-500" />
-
-              {/* Portrait Image */}
-              <div className="relative overflow-hidden rounded-xl aspect-[4/5] bg-stone-900">
-                <img
-                  src={config?.bride?.image || brideImg}
-                  alt={`Bride ${config?.bride?.firstName || 'Bride'}`}
-                  loading="lazy"
-                  decoding="async"
-                  className={`w-full h-full object-cover brightness-95 group-hover:brightness-105 group-hover:scale-105 transition duration-700 ${
-                    config?.coupleImageGrayscale !== false ? 'grayscale' : ''
-                  }`}
-                />
-                <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-stone-950/80 to-transparent pointer-events-none" />
-              </div>
-
-              {/* Details */}
-              <div className="mt-5 mb-2 px-1">
-                <h3 className="text-xl md:text-2xl font-serif tracking-[1px] text-gold-100">
-                  {config?.bride?.fullName}
-                </h3>
-                <p className="text-[10px] font-sans tracking-[2.5px] uppercase text-gold-400/80 mt-1.5 font-semibold">
-                  The Bride
-                </p>
-                {(config?.bride?.location || config?.bride?.grandparentNames) && (
-                  <p className="text-[11px] font-sans italic text-stone-400 mt-1">
-                    {config?.bride?.location || config?.bride?.grandparentNames}
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
+          {renderProfileCard(first, firstRole)}
 
           {/* AESTHETIC HEART KNOT CONNECTOR */}
           <div className="relative flex flex-col items-center justify-center py-2 z-10">
@@ -110,45 +124,7 @@ const CoupleProfile = ({ config }) => {
             <div className="h-6 w-[1px] bg-gradient-to-b from-gold-500/40 to-transparent md:hidden" />
           </div>
 
-          {/* GROOM SIDE */}
-          <div className="flex-1 w-full max-w-xs group">
-            <div className="relative rounded-2xl p-3.5 bg-stone-950/80 border border-gold-700/25 shadow-2xl transition-all duration-500 hover:border-gold-400/55 hover:shadow-[0_14px_40px_rgba(197,168,80,0.2)] hover:-translate-y-1">
-              {/* Corner decorative brackets */}
-              <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-gold-500/35 group-hover:border-gold-400/80 transition duration-500" />
-              <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-gold-500/35 group-hover:border-gold-400/80 transition duration-500" />
-              <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-gold-500/35 group-hover:border-gold-400/80 transition duration-500" />
-              <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-gold-500/35 group-hover:border-gold-400/80 transition duration-500" />
-
-              {/* Portrait Image */}
-              <div className="relative overflow-hidden rounded-xl aspect-[4/5] bg-stone-900">
-                <img
-                  src={config?.groom?.image || groomImg}
-                  alt={`Groom ${config?.groom?.firstName || 'Groom'}`}
-                  loading="lazy"
-                  decoding="async"
-                  className={`w-full h-full object-cover brightness-95 group-hover:brightness-105 group-hover:scale-105 transition duration-700 ${
-                    config?.coupleImageGrayscale !== false ? 'grayscale' : ''
-                  }`}
-                />
-                <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-stone-950/80 to-transparent pointer-events-none" />
-              </div>
-
-              {/* Details */}
-              <div className="mt-5 mb-2 px-1">
-                <h3 className="text-xl md:text-2xl font-serif tracking-[1px] text-gold-100">
-                  {config?.groom?.fullName}
-                </h3>
-                <p className="text-[10px] font-sans tracking-[2.5px] uppercase text-gold-400/80 mt-1.5 font-semibold">
-                  The Groom
-                </p>
-                {(config?.groom?.location || config?.groom?.grandparentNames) && (
-                  <p className="text-[11px] font-sans italic text-stone-400 mt-1">
-                    {config?.groom?.location || config?.groom?.grandparentNames}
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
+          {renderProfileCard(second, secondRole)}
         </div>
 
         {/* Decorative Bottom Line */}

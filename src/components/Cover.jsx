@@ -1,8 +1,10 @@
 import bgImage from '../assets/wedding_bg.png';
+import { getOrderedCouple } from '../utils/coupleOrder';
 
 const Cover = ({ config, isPlaying, togglePlay, showAutoPlayPrompt, customBgStyle, hasMusic, isLight = false }) => {
   const showCustomCssOnly = config?.customBgCss && !config?.bgImage;
   const heroImageUrl = config?.bgImage || (!showCustomCssOnly ? bgImage : '');
+  const { first, second } = getOrderedCouple(config);
 
   return (
     <section className="relative z-10 w-full min-h-screen flex flex-col justify-between items-center py-14 sm:py-16 px-6 overflow-hidden">
@@ -82,7 +84,7 @@ const Cover = ({ config, isPlaying, togglePlay, showAutoPlayPrompt, customBgStyl
         </p>
 
         <h1 className="font-script text-6xl sm:text-7xl md:text-8xl tracking-wide py-2 leading-tight select-none gold-text-gradient drop-shadow-[0_6px_24px_rgba(197,168,80,0.28)] font-bold animate-scale-in">
-          {config?.groom?.firstName}
+          {first?.firstName}
         </h1>
 
         <div className="flex items-center justify-center my-2 space-x-4 animate-sparkle">
@@ -94,7 +96,7 @@ const Cover = ({ config, isPlaying, togglePlay, showAutoPlayPrompt, customBgStyl
         </div>
 
         <h1 className="font-script text-6xl sm:text-7xl md:text-8xl tracking-wide py-2 leading-tight select-none gold-text-gradient drop-shadow-[0_6px_24px_rgba(197,168,80,0.28)] font-bold animate-scale-in">
-          {config?.bride?.firstName}
+          {second?.firstName}
         </h1>
 
         <p className="font-sans text-[11px] md:text-xs max-w-sm md:max-w-md mt-7 leading-relaxed tracking-[2px] uppercase text-stone-300/90 font-medium">

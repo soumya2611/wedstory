@@ -1,3 +1,5 @@
+import { getOrderedCouple } from '../utils/coupleOrder';
+
 /**
  * InvitationLetter Component (Formal Wedding Invitation Letter translated from Odia)
  */
@@ -5,6 +7,35 @@ const InvitationLetter = ({ config, guestName }) => {
   const salutationText = guestName
     ? `Dear ${guestName},`
     : config?.salutation || 'Respected Sir / Madam,';
+
+  const { first, second, firstRole, secondRole } = getOrderedCouple(config);
+
+  const renderFamilyBox = (person, role, extraMarginClass) => {
+    const isBride = role === 'bride';
+    const locationText = person?.location || person?.grandparentNames;
+    return (
+      <div className={`border border-gold-700/25 py-7 ${extraMarginClass} space-y-2.5 bg-stone-950/70 md:bg-stone-950/55 md:backdrop-blur-md rounded-2xl px-5 shadow-[0_8px_30px_rgba(0,0,0,0.35)]`}>
+        <span className="text-[10px] font-sans tracking-[3px] uppercase text-gold-400/85 font-bold block">
+          {isBride ? 'THE BRIDE' : 'THE GROOM'}
+        </span>
+        <h3 className="text-2xl md:text-3xl font-serif text-gold-100 font-bold drop-shadow-[0_1px_4px_rgba(197,168,80,0.35)]">
+          {person?.fullName}{' '}
+          {person?.nickname && (
+            <span className="text-sm font-normal text-stone-400 font-sans italic">({person.nickname})</span>
+          )}
+        </h3>
+        <p className="text-xs sm:text-sm font-sans text-stone-300 leading-relaxed">
+          {person?.relation || (isBride ? 'Only daughter' : 'Middle son')} of{' '}
+          <strong className="text-gold-300 font-semibold">{person?.parentNames}</strong>
+        </p>
+        {locationText && (
+          <p className="text-xs font-sans text-gold-400/90 italic font-semibold">
+            {locationText}
+          </p>
+        )}
+      </div>
+    );
+  };
 
   return (
     <section className="relative w-full max-w-4xl mx-auto px-6 py-16 md:py-20 text-center rounded-3xl royal-glass-card overflow-hidden">
@@ -49,27 +80,7 @@ const InvitationLetter = ({ config, guestName }) => {
           {config?.invitationDesc}
         </p>
 
-        {/* BRIDE FAMILY DETAILS */}
-        <div className="border border-gold-700/25 py-7 mb-6 space-y-2.5 bg-stone-950/70 md:bg-stone-950/55 md:backdrop-blur-md rounded-2xl px-5 shadow-[0_8px_30px_rgba(0,0,0,0.35)]">
-          <span className="text-[10px] font-sans tracking-[3px] uppercase text-gold-400/85 font-bold block">
-            THE BRIDE
-          </span>
-          <h3 className="text-2xl md:text-3xl font-serif text-gold-100 font-bold drop-shadow-[0_1px_4px_rgba(197,168,80,0.35)]">
-            {config?.bride?.fullName}{' '}
-            {config?.bride?.nickname && (
-              <span className="text-sm font-normal text-stone-400 font-sans italic">({config.bride.nickname})</span>
-            )}
-          </h3>
-          <p className="text-xs sm:text-sm font-sans text-stone-300 leading-relaxed">
-            {config?.bride?.relation || 'Only daughter'} of{' '}
-            <strong className="text-gold-300 font-semibold">{config?.bride?.parentNames}</strong>
-          </p>
-          {(config?.bride?.location || config?.bride?.grandparentNames) && (
-            <p className="text-xs font-sans text-gold-400/90 italic font-semibold">
-              {config?.bride?.location || config?.bride?.grandparentNames}
-            </p>
-          )}
-        </div>
+        {renderFamilyBox(first, firstRole, 'mb-6')}
 
         {/* WITH */}
         <div className="flex flex-col items-center justify-center my-4 z-10 select-none">
@@ -80,27 +91,7 @@ const InvitationLetter = ({ config, guestName }) => {
           <div className="h-5 w-[0.5px] bg-gradient-to-t from-transparent to-gold-500/50" />
         </div>
 
-        {/* GROOM FAMILY DETAILS */}
-        <div className="border border-gold-700/25 py-7 mb-10 space-y-2.5 bg-stone-950/70 md:bg-stone-950/55 md:backdrop-blur-md rounded-2xl px-5 shadow-[0_8px_30px_rgba(0,0,0,0.35)]">
-          <span className="text-[10px] font-sans tracking-[3px] uppercase text-gold-400/85 font-bold block">
-            THE GROOM
-          </span>
-          <h3 className="text-2xl md:text-3xl font-serif text-gold-100 font-bold drop-shadow-[0_1px_4px_rgba(197,168,80,0.35)]">
-            {config?.groom?.fullName}{' '}
-            {config?.groom?.nickname && (
-              <span className="text-sm font-normal text-stone-400 font-sans italic">({config.groom.nickname})</span>
-            )}
-          </h3>
-          <p className="text-xs sm:text-sm font-sans text-stone-300 leading-relaxed">
-            {config?.groom?.relation || 'Middle son'} of{' '}
-            <strong className="text-gold-300 font-semibold">{config?.groom?.parentNames}</strong>
-          </p>
-          {(config?.groom?.location || config?.groom?.grandparentNames) && (
-            <p className="text-xs font-sans text-gold-400/90 italic font-semibold">
-              {config?.groom?.location || config?.groom?.grandparentNames}
-            </p>
-          )}
-        </div>
+        {renderFamilyBox(second, secondRole, 'mb-10')}
 
         {/* WEDDING AUSPICIOUS TIME */}
         <div className="space-y-2.5 mb-10 bg-gradient-to-b from-stone-950/80 to-stone-900/70 border border-gold-500/30 py-6 px-5 rounded-2xl max-w-md mx-auto shadow-[0_8px_32px_rgba(197,168,80,0.1)]">

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { formatCoupleNames } from '../utils/coupleOrder';
 
 const triggerImageDownload = async (imageUrl, label) => {
   try {
@@ -23,7 +24,7 @@ const triggerImageDownload = async (imageUrl, label) => {
 };
 
 const buildWhatsAppShareUrl = (config, guestName) => {
-  const couple = `${config?.bride?.firstName || 'Bride'} & ${config?.groom?.firstName || 'Groom'}`;
+  const couple = formatCoupleNames(config);
   const cardPageUrl = `${window.location.origin}${window.location.pathname}${window.location.search}#/printed-card`;
   const greeting = guestName ? `Dear ${guestName},\n\n` : '';
   const dateLine = config?.formattedDate ? `\nDate: ${config.formattedDate}` : '';
@@ -64,7 +65,7 @@ const PrintedCardViewer = ({ config, guestName, isStandalone = false, onBack }) 
 
   const handleNativeShare = async () => {
     if (!activeImage?.url || !navigator.share) return;
-    const couple = `${config?.bride?.firstName || 'Bride'} & ${config?.groom?.firstName || 'Groom'}`;
+    const couple = formatCoupleNames(config);
     const cardPageUrl = `${window.location.origin}${window.location.pathname}${window.location.search}#/printed-card`;
 
     try {
@@ -142,7 +143,7 @@ const PrintedCardViewer = ({ config, guestName, isStandalone = false, onBack }) 
             <span>← Full Digital Invite</span>
           </button>
           <span className="text-[10px] font-sans uppercase tracking-[2.5px] text-gold-400/80 font-semibold">
-            {config?.bride?.firstName} &amp; {config?.groom?.firstName}
+            {formatCoupleNames(config, '', '')}
           </span>
         </div>
       )}
