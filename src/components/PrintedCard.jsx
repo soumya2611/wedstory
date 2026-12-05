@@ -191,6 +191,8 @@ const PrintedCardViewer = ({ config, guestName, isStandalone = false, onBack }) 
             <img
               src={activeImage.url}
               alt={activeImage.label || 'Printed wedding invitation card'}
+              loading="lazy"
+              decoding="async"
               className="w-full max-h-[72vh] object-contain mx-auto group-hover:scale-[1.01] transition-transform duration-500"
             />
             <span className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-stone-950/80 border border-gold-500/30 text-[10px] font-sans uppercase tracking-[1.5px] text-gold-200 backdrop-blur-md">

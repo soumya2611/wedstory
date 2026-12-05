@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import QRCode from 'qrcode';
 import { API_BASE_URL } from '../utils/api';
 import { THEME_PRESETS } from '../utils/themes';
@@ -6,7 +6,19 @@ import { THEME_PRESETS } from '../utils/themes';
 const TOKEN_STORAGE_KEY = 'admin_token';
 
 const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
-  const [config, setConfig] = useState(JSON.parse(JSON.stringify(initialConfig)));
+  const [config, setConfigState] = useState(() => JSON.parse(JSON.stringify(initialConfig)));
+  const hasEditedRef = useRef(false);
+
+  const setConfig = useCallback((updater) => {
+    hasEditedRef.current = true;
+    setConfigState(updater);
+  }, []);
+
+  useEffect(() => {
+    if (!hasEditedRef.current && initialConfig) {
+      setConfigState(JSON.parse(JSON.stringify(initialConfig)));
+    }
+  }, [initialConfig]);
   const [activeTab, setActiveTab] = useState('couple');
   const [loading, setLoading] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
@@ -385,6 +397,7 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
         return;
       }
       if (result.success) {
+        hasEditedRef.current = false;
         onSaveConfig(config); // Update parent state & LocalStorage
         showToast('Configuration saved successfully!', 'success');
       } else {
@@ -414,7 +427,8 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
 
   const handleResetToDefault = () => {
     if (window.confirm('Are you sure you want to reset all modifications to the initial code defaults?')) {
-      setConfig(JSON.parse(JSON.stringify(initialConfig)));
+      hasEditedRef.current = false;
+      setConfigState(JSON.parse(JSON.stringify(initialConfig)));
       showToast('Reverted modifications to default settings.', 'info');
     }
   };

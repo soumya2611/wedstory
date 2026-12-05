@@ -66,7 +66,7 @@ const Cover = ({ config, isPlaying, togglePlay, showAutoPlayPrompt, customBgStyl
 
       {/* Header Salutation */}
       <div className="z-10 mt-4 sm:mt-6 text-center">
-        <div className="inline-flex items-center space-x-3 px-5 py-2 rounded-full border border-gold-500/20 bg-stone-950/40 backdrop-blur-md">
+        <div className="inline-flex items-center space-x-3 px-5 py-2 rounded-full border border-gold-500/20 bg-stone-950/70 md:bg-stone-950/40 md:backdrop-blur-md">
           <div className="h-[0.5px] w-6 bg-gradient-to-r from-transparent to-gold-400" />
           <span className="font-sans text-[10px] md:text-xs tracking-[4px] text-gold-300 font-semibold uppercase">
             {config?.cover?.topInvocation || 'Shree Ganeshay Namah'}
@@ -102,7 +102,7 @@ const Cover = ({ config, isPlaying, togglePlay, showAutoPlayPrompt, customBgStyl
         </p>
 
         {config?.formattedDate && (
-          <div className="mt-6 inline-flex items-center space-x-2.5 px-5 py-2 rounded-full border border-gold-500/30 bg-stone-950/55 backdrop-blur-lg shadow-[0_4px_24px_rgba(0,0,0,0.45)]">
+          <div className="mt-6 inline-flex items-center space-x-2.5 px-5 py-2 rounded-full border border-gold-500/30 bg-stone-950/75 md:bg-stone-950/55 md:backdrop-blur-lg shadow-[0_4px_24px_rgba(0,0,0,0.45)]">
             <span className="w-1.5 h-1.5 rounded-full bg-gold-400 animate-pulse" />
             <span className="font-serif text-xs sm:text-sm tracking-[2px] text-gold-200">
               {config.formattedDate}

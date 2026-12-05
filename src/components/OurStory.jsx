@@ -85,6 +85,8 @@ const OurStory = ({ config }) => {
                         <img
                           src={item.image}
                           alt={item.title || 'Story moment'}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                         />
                         <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-stone-950/75 via-stone-950/20 to-transparent pointer-events-none" />

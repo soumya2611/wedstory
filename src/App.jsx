@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import Cover from './components/Cover';
 import Blessings from './components/Blessings';
 import DateReveal from './components/DateReveal';
@@ -17,29 +17,43 @@ import weddingMusic from './assets/music/themesong.mp3';
 import lockscreenMusic from './assets/music/lockscreen.mp3';
 import bgImage from './assets/wedding_bg.png';
 import defaultConfig from './weddingConfig.json';
-import AdminDashboard from './components/AdminDashboard';
 import { API_BASE_URL } from './utils/api';
 
-// Top Scroll Progress Gold Thread
+const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
+
+// Top Scroll Progress Gold Thread (GPU scaleX via rAF — zero React re-renders while scrolling)
 const ScrollProgress = () => {
-  const [progress, setProgress] = useState(0);
+  const barRef = useRef(null);
 
   useEffect(() => {
-    const onScroll = () => {
+    let rafId = null;
+    const updateBar = () => {
+      rafId = null;
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100)) : 0;
-      setProgress(pct);
+      const ratio = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+      if (barRef.current) {
+        barRef.current.style.transform = `scaleX(${ratio})`;
+      }
+    };
+    const onScroll = () => {
+      if (rafId === null) {
+        rafId = requestAnimationFrame(updateBar);
+      }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
+    updateBar();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   return (
     <div className="fixed top-0 left-0 right-0 h-[2px] z-50 bg-stone-900/40 pointer-events-none">
       <div
-        className="h-full bg-gradient-to-r from-gold-700 via-gold-300 to-gold-500 shadow-[0_0_10px_rgba(220,194,108,0.8)] transition-[width] duration-150 ease-out"
-        style={{ width: `${progress}%` }}
+        ref={barRef}
+        className="h-full w-full origin-left bg-gradient-to-r from-gold-700 via-gold-300 to-gold-500 will-change-transform"
+        style={{ transform: 'scaleX(0)' }}
       />
     </div>
   );
@@ -91,8 +105,8 @@ const ScrollReveal = ({ children }) => {
   return (
     <div
       ref={domRef}
-      className={`transition-all duration-1000 ease-out transform ${
-        isVisible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-12 scale-[0.98]'
+      className={`transition-[opacity,transform] duration-700 ease-out transform ${
+        isVisible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-8 scale-[0.985]'
       }`}
     >
       {children}
@@ -793,20 +807,32 @@ const parseBgCssToStyle = (input, customBgColor) => {
   return styles;
 };
 
-const getInitialConfig = () => {
+const getCardSlug = () => {
+  const searchParams = new URLSearchParams(window.location.search);
+  return (
+    (searchParams.get('card') || searchParams.get('slug') || 'default')
+      .replace(/[^a-zA-Z0-9_-]/g, '')
+      .toLowerCase() || 'default'
+  );
+};
+
+const getConfigStorageKey = (slug) =>
+  slug && slug !== 'default' ? `wedding_invitation_config_${slug}` : 'wedding_invitation_config';
+
+const getCachedConfig = (slug) => {
   try {
     const preview = localStorage.getItem('wedding_invitation_config_preview');
     if (preview) {
       return JSON.parse(preview);
     }
-    const saved = localStorage.getItem('wedding_invitation_config');
+    const saved = localStorage.getItem(getConfigStorageKey(slug));
     if (saved) {
       return JSON.parse(saved);
     }
   } catch (e) {
     console.error("Failed to parse config from localStorage:", e);
   }
-  return defaultConfig;
+  return null;
 };
 
 // Main App Assembler
@@ -818,12 +844,14 @@ function App() {
 
   // Routing, URL personalization, and Configuration State
   const [hash, setHash] = useState(window.location.hash);
-  const [config, setConfig] = useState(getInitialConfig);
   const searchParams = new URLSearchParams(window.location.search);
   const guestName = (searchParams.get('to') || searchParams.get('guest') || '').trim();
-  const cardSlug = (searchParams.get('card') || searchParams.get('slug') || 'default')
-    .replace(/[^a-zA-Z0-9_-]/g, '')
-    .toLowerCase() || 'default';
+  const cardSlug = getCardSlug();
+  const [config, setConfig] = useState(() => getCachedConfig(cardSlug) || defaultConfig);
+  const [isSyncingInitialConfig, setIsSyncingInitialConfig] = useState(
+    () => Boolean(API_BASE_URL) && !getCachedConfig(cardSlug)
+  );
+  const [slowServerNotice, setSlowServerNotice] = useState(false);
 
   const activeTheme = getThemePreset(config?.themePreset);
   const colorMode = config?.colorMode === 'light' ? 'light' : 'dark';
@@ -858,38 +886,90 @@ function App() {
   useEffect(() => {
     const handleHashChange = () => {
       setHash(window.location.hash);
-      setConfig(getInitialConfig());
+      const cached = getCachedConfig(getCardSlug());
+      if (cached) {
+        setConfig(cached);
+      }
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
   useEffect(() => {
-    // Fetch fresh database config in the background
-    const fetchConfig = async () => {
-      try {
-        const slugParam = cardSlug !== 'default' ? `?slug=${encodeURIComponent(cardSlug)}` : '';
-        const res = await fetch(`${API_BASE_URL}/api/config${slugParam}`);
-        if (!res.ok) throw new Error('Database fetch failed');
-        const dbConfig = await res.json();
-        
-        // Remove MongoDB metadata fields
-        delete dbConfig._id;
-        delete dbConfig.__v;
+    let cancelled = false;
+    let activeController = null;
+    let retryTimerId = null;
+    const slowTimerId = setTimeout(() => {
+      if (!cancelled) {
+        setSlowServerNotice(true);
+      }
+    }, 4000);
 
-        if (dbConfig && typeof dbConfig === 'object' && !dbConfig.error) {
-          const preview = localStorage.getItem('wedding_invitation_config_preview');
-          if (!preview) {
-            setConfig(dbConfig);
-            localStorage.setItem('wedding_invitation_config', JSON.stringify(dbConfig));
+    // Fetch fresh database config with retries so sleeping free-tier servers wake cleanly
+    const fetchConfig = async () => {
+      const slugParam = cardSlug !== 'default' ? `?slug=${encodeURIComponent(cardSlug)}` : '';
+      const maxAttempts = API_BASE_URL ? 5 : 1;
+      const retryDelays = [1500, 2500, 4000, 5000];
+
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        if (cancelled) return;
+        activeController = new AbortController();
+        const timeoutId = setTimeout(() => activeController?.abort(), 25000);
+
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/config${slugParam}`, {
+            cache: 'no-store',
+            signal: activeController.signal
+          });
+          clearTimeout(timeoutId);
+          if (!res.ok) throw new Error(`Database fetch failed (${res.status})`);
+
+          const dbConfig = await res.json();
+          if (cancelled) return;
+
+          // Remove MongoDB metadata fields
+          delete dbConfig._id;
+          delete dbConfig.__v;
+
+          if (dbConfig && typeof dbConfig === 'object' && !dbConfig.error) {
+            const preview = localStorage.getItem('wedding_invitation_config_preview');
+            if (!preview) {
+              setConfig(dbConfig);
+              localStorage.setItem(getConfigStorageKey(cardSlug), JSON.stringify(dbConfig));
+            }
+            setIsSyncingInitialConfig(false);
+            setSlowServerNotice(false);
+            return;
+          }
+        } catch (err) {
+          clearTimeout(timeoutId);
+          if (cancelled) return;
+          const isLastAttempt = attempt === maxAttempts - 1;
+          if (!isLastAttempt) {
+            const delayMs = retryDelays[attempt] || 4000;
+            await new Promise((resolve) => {
+              retryTimerId = setTimeout(resolve, delayMs);
+            });
+          } else {
+            console.warn("Using offline configuration cache. Live DB sync failed:", err.message);
           }
         }
-      } catch (err) {
-        console.warn("Using offline configuration cache. Live DB sync failed:", err.message);
+      }
+
+      if (!cancelled) {
+        setIsSyncingInitialConfig(false);
+        setSlowServerNotice(false);
       }
     };
 
     fetchConfig();
+
+    return () => {
+      cancelled = true;
+      clearTimeout(slowTimerId);
+      if (retryTimerId) clearTimeout(retryTimerId);
+      if (activeController) activeController.abort();
+    };
   }, [hash, cardSlug]);
 
   useEffect(() => {
@@ -903,7 +983,7 @@ function App() {
 
   const handleSaveConfig = (newConfig) => {
     setConfig(newConfig);
-    localStorage.setItem('wedding_invitation_config', JSON.stringify(newConfig));
+    localStorage.setItem(getConfigStorageKey(cardSlug), JSON.stringify(newConfig));
     localStorage.removeItem('wedding_invitation_config_preview');
   };
 
@@ -1006,9 +1086,36 @@ function App() {
     }, 2000);
   };
 
-  // Render Admin Dashboard Route
+  // Wait for first live DB fetch on fresh browsers so guests never see stale bundled defaults
+  if (isSyncingInitialConfig) {
+    return (
+      <div className="min-h-screen bg-[#121110] text-gold-200 flex flex-col items-center justify-center px-6 text-center select-none">
+        <div className="w-10 h-10 rounded-full border-2 border-gold-500/25 border-t-gold-400 animate-spin mb-5" />
+        <p className="font-serif text-lg tracking-[3px] uppercase text-gold-200">
+          Preparing Invitation
+        </p>
+        {slowServerNotice && (
+          <p className="mt-2 font-sans text-xs text-stone-400 max-w-xs">
+            Waking up the invitation server, please wait a moment...
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  // Render Admin Dashboard Route (code-split so guests never download admin bundle)
   if (hash === '#/admin') {
-    return <AdminDashboard initialConfig={config} onSaveConfig={handleSaveConfig} slug={cardSlug} />;
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#121110] text-gold-200 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full border-2 border-gold-500/25 border-t-gold-400 animate-spin" />
+          </div>
+        }
+      >
+        <AdminDashboard initialConfig={config} onSaveConfig={handleSaveConfig} slug={cardSlug} />
+      </Suspense>
+    );
   }
 
   // Render Standalone Printed Hardcopy Card Route
@@ -1087,7 +1194,7 @@ function App() {
       )}
 
       {/* Background Music Audio Element (Starts with lockscreen loops) */}
-      <audio ref={audioRef} src={currentLockscreen || undefined} loop preload="auto" />
+      <audio ref={audioRef} src={currentLockscreen || undefined} loop preload="metadata" />
 
       {/* Ornate Traditional Side Borders (Left and Right Viewport Edges) */}
       <SideBorders />

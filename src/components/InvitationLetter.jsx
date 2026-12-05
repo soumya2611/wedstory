@@ -50,7 +50,7 @@ const InvitationLetter = ({ config, guestName }) => {
         </p>
 
         {/* BRIDE FAMILY DETAILS */}
-        <div className="border border-gold-700/25 py-7 mb-6 space-y-2.5 bg-stone-950/55 backdrop-blur-md rounded-2xl px-5 shadow-[0_8px_30px_rgba(0,0,0,0.35)]">
+        <div className="border border-gold-700/25 py-7 mb-6 space-y-2.5 bg-stone-950/70 md:bg-stone-950/55 md:backdrop-blur-md rounded-2xl px-5 shadow-[0_8px_30px_rgba(0,0,0,0.35)]">
           <span className="text-[10px] font-sans tracking-[3px] uppercase text-gold-400/85 font-bold block">
             THE BRIDE
           </span>
@@ -81,7 +81,7 @@ const InvitationLetter = ({ config, guestName }) => {
         </div>
 
         {/* GROOM FAMILY DETAILS */}
-        <div className="border border-gold-700/25 py-7 mb-10 space-y-2.5 bg-stone-950/55 backdrop-blur-md rounded-2xl px-5 shadow-[0_8px_30px_rgba(0,0,0,0.35)]">
+        <div className="border border-gold-700/25 py-7 mb-10 space-y-2.5 bg-stone-950/70 md:bg-stone-950/55 md:backdrop-blur-md rounded-2xl px-5 shadow-[0_8px_30px_rgba(0,0,0,0.35)]">
           <span className="text-[10px] font-sans tracking-[3px] uppercase text-gold-400/85 font-bold block">
             THE GROOM
           </span>

@@ -10,10 +10,11 @@ import { getThemePreset } from '../utils/themes';
  */
 const AmbientBackdrop = ({ bgStyle, hasImageBg, themePreset = 'royal-gold', particleMode = 'both', isLight = false }) => {
   const theme = getThemePreset(themePreset);
+  const [isCompact] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
 
   const [embers] = useState(() =>
-    Array.from({ length: 24 }).map((_, idx) => ({
-      left: (idx * 4.2 + Math.random() * 5) % 100,
+    Array.from({ length: isCompact ? 10 : 18 }).map((_, idx) => ({
+      left: (idx * (isCompact ? 9.5 : 5.5) + Math.random() * 5) % 100,
       size: Math.random() * 3 + 1.5,
       delay: Math.random() * 14,
       duration: Math.random() * 10 + 12,
@@ -22,8 +23,8 @@ const AmbientBackdrop = ({ bgStyle, hasImageBg, themePreset = 'royal-gold', part
   );
 
   const [petals] = useState(() =>
-    Array.from({ length: 14 }).map((_, idx) => ({
-      left: (idx * 7.3 + Math.random() * 6) % 100,
+    Array.from({ length: isCompact ? 6 : 10 }).map((_, idx) => ({
+      left: (idx * (isCompact ? 15.5 : 9.8) + Math.random() * 6) % 100,
       size: Math.random() * 8 + 9,
       delay: Math.random() * 16,
       duration: Math.random() * 9 + 13,
@@ -36,12 +37,12 @@ const AmbientBackdrop = ({ bgStyle, hasImageBg, themePreset = 'royal-gold', part
   const showPetals = particleMode === 'petals' || particleMode === 'both';
 
   return (
-    <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none">
+    <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none transform-gpu">
       {/* User-configured image or custom CSS gradient layer */}
       <div
-        className={`absolute inset-0 transition-all duration-1000 ${
+        className={`absolute inset-0 transition-opacity duration-700 ${
           hasImageBg
-            ? `bg-cover bg-center bg-no-repeat scale-110 blur-[14px] ${isLight ? 'opacity-20' : 'opacity-45'}`
+            ? `bg-cover bg-center bg-no-repeat scale-105 blur-[6px] md:blur-[14px] ${isLight ? 'opacity-20' : 'opacity-45'}`
             : isLight
               ? 'opacity-30'
               : ''
@@ -63,22 +64,22 @@ const AmbientBackdrop = ({ bgStyle, hasImageBg, themePreset = 'royal-gold', part
         }}
       />
 
-      {/* Breathing candlelit aurora orbs */}
+      {/* Breathing candlelit aurora orbs (smooth radial gradients without mobile blur bottlenecks) */}
       <div
-        className="absolute -top-[18%] left-[12%] w-[520px] h-[520px] rounded-full blur-[120px] animate-aurora"
+        className="absolute -top-[18%] left-[12%] w-[420px] h-[420px] md:w-[520px] md:h-[520px] rounded-full md:blur-3xl animate-aurora"
         style={{
           background: `radial-gradient(circle, ${theme.orb1} 0%, transparent 70%)`,
         }}
       />
       <div
-        className="absolute top-[38%] -right-[10%] w-[460px] h-[460px] rounded-full blur-[130px] animate-aurora"
+        className="absolute top-[38%] -right-[10%] w-[360px] h-[360px] md:w-[460px] md:h-[460px] rounded-full md:blur-3xl animate-aurora"
         style={{
           animationDelay: '4s',
           background: `radial-gradient(circle, ${theme.orb2} 0%, transparent 70%)`,
         }}
       />
       <div
-        className="absolute -bottom-[15%] left-[20%] w-[540px] h-[540px] rounded-full blur-[130px] animate-aurora"
+        className="absolute -bottom-[15%] left-[20%] w-[420px] h-[420px] md:w-[540px] md:h-[540px] rounded-full md:blur-3xl animate-aurora"
         style={{
           animationDelay: '8s',
           background: `radial-gradient(circle, ${theme.orb3} 0%, transparent 70%)`,
@@ -132,9 +133,10 @@ const AmbientBackdrop = ({ bgStyle, hasImageBg, themePreset = 'royal-gold', part
               width: `${p.size}px`,
               height: `${p.size}px`,
               opacity: p.opacity,
-              boxShadow: '0 0 8px rgba(220, 194, 108, 0.55)',
+              boxShadow: isCompact ? undefined : '0 0 8px rgba(220, 194, 108, 0.55)',
               animation: `emberRise ${p.duration}s linear infinite`,
               animationDelay: `-${p.delay}s`,
+              willChange: 'transform, opacity',
             }}
           />
         ))}
@@ -153,11 +155,14 @@ const AmbientBackdrop = ({ bgStyle, hasImageBg, themePreset = 'royal-gold', part
               background: p.isJasmine
                 ? 'linear-gradient(135deg, rgba(254, 249, 231, 0.85), rgba(231, 218, 146, 0.55))'
                 : 'linear-gradient(135deg, rgba(244, 114, 182, 0.65), rgba(190, 24, 93, 0.45))',
-              boxShadow: p.isJasmine
-                ? '0 0 8px rgba(250, 247, 221, 0.25)'
-                : '0 0 8px rgba(244, 114, 182, 0.2)',
+              boxShadow: isCompact
+                ? undefined
+                : p.isJasmine
+                  ? '0 0 8px rgba(250, 247, 221, 0.25)'
+                  : '0 0 8px rgba(244, 114, 182, 0.2)',
               animation: `petalFall ${p.duration}s linear infinite`,
               animationDelay: `-${p.delay}s`,
+              willChange: 'transform, opacity',
             }}
           />
         ))}

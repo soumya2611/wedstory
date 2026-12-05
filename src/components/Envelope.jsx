@@ -2,8 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 
 // Floating Golden Dust Particle Field
 const GoldDust = () => {
-  const [particles] = useState(() => 
-    Array.from({ length: 30 }).map(() => ({
+  const [isCompact] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
+  const [particles] = useState(() =>
+    Array.from({ length: isCompact ? 12 : 24 }).map(() => ({
       left: Math.random() * 100,
       bottom: Math.random() * 20,
       size: Math.random() * 3.5 + 1.5, // 1.5px to 5px
@@ -35,7 +36,8 @@ const GoldDust = () => {
             opacity: p.opacity,
             animation: `floatDust ${p.duration}s linear infinite`,
             animationDelay: `${p.delay}s`,
-            boxShadow: '0 0 6px rgba(250, 247, 221, 0.5)',
+            boxShadow: isCompact ? undefined : '0 0 6px rgba(250, 247, 221, 0.5)',
+            willChange: 'transform, opacity',
           }}
         />
       ))}
@@ -179,7 +181,7 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
 
       {/* LEFT PALACE DOOR */}
       <div
-        className={`absolute left-0 top-0 w-1/2 h-full border-r transition-transform duration-[1200ms] ease-in-out z-20 overflow-hidden ${
+        className={`absolute left-0 top-0 w-1/2 h-full border-r transition-transform duration-[1200ms] ease-in-out will-change-transform z-20 overflow-hidden ${
           isLight
             ? 'border-gold-600/35 bg-gradient-to-br from-[#fffcf6] via-[#faf0dc] to-[#f1e1c3]'
             : 'border-stone-800 bg-stone-950'
@@ -188,7 +190,7 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
         {/* Blurred Custom Background Image Layer */}
         {config?.envelopeBg && (
           <div
-            className={`absolute inset-0 scale-110 blur-[10px] pointer-events-none ${isLight ? 'opacity-40' : 'brightness-75'}`}
+            className={`absolute inset-0 scale-110 blur-[6px] md:blur-[10px] pointer-events-none ${isLight ? 'opacity-40' : 'brightness-75'}`}
             style={{
               backgroundImage: `url(${config.envelopeBg})`,
               backgroundSize: '200% 100%',
@@ -199,7 +201,7 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
         )}
         {/* Frosted Tint Overlay */}
         <div
-          className={`absolute inset-0 backdrop-blur-sm pointer-events-none ${
+          className={`absolute inset-0 md:backdrop-blur-sm pointer-events-none ${
             isLight
               ? config?.envelopeBg
                 ? 'bg-[#fcf7ea]/60'
@@ -270,7 +272,7 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
 
       {/* RIGHT PALACE DOOR */}
       <div
-        className={`absolute right-0 top-0 w-1/2 h-full border-l transition-transform duration-[1200ms] ease-in-out z-20 overflow-hidden ${
+        className={`absolute right-0 top-0 w-1/2 h-full border-l transition-transform duration-[1200ms] ease-in-out will-change-transform z-20 overflow-hidden ${
           isLight
             ? 'border-gold-600/35 bg-gradient-to-bl from-[#fffcf6] via-[#faf0dc] to-[#f1e1c3]'
             : 'border-stone-800 bg-stone-950'
@@ -279,7 +281,7 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
         {/* Blurred Custom Background Image Layer */}
         {config?.envelopeBg && (
           <div
-            className={`absolute inset-0 scale-110 blur-[10px] pointer-events-none ${isLight ? 'opacity-40' : 'brightness-75'}`}
+            className={`absolute inset-0 scale-110 blur-[6px] md:blur-[10px] pointer-events-none ${isLight ? 'opacity-40' : 'brightness-75'}`}
             style={{
               backgroundImage: `url(${config.envelopeBg})`,
               backgroundSize: '200% 100%',
@@ -290,7 +292,7 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
         )}
         {/* Frosted Tint Overlay */}
         <div
-          className={`absolute inset-0 backdrop-blur-sm pointer-events-none ${
+          className={`absolute inset-0 md:backdrop-blur-sm pointer-events-none ${
             isLight
               ? config?.envelopeBg
                 ? 'bg-[#fcf7ea]/60'

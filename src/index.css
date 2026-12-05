@@ -47,6 +47,7 @@
 
 .animate-float {
   animation: float 6s ease-in-out infinite;
+  will-change: transform;
 }
 
 .animate-pulse-slow {
@@ -59,6 +60,7 @@
 
 .animate-spin-slow {
   animation: spin-slow 25s linear infinite;
+  will-change: transform;
 }
 
 /* Gold border gradients */
@@ -83,6 +85,9 @@ html {
   scroll-behavior: smooth;
   background-color: #121110;
   color: #f7f4ef;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  overscroll-behavior-y: contain;
 }
 
 /* Scratch Card Custom Reveal Animations */
@@ -166,8 +171,9 @@ html {
   transform-origin: bottom center;
 }
 
+/* Static GPU-friendly diya glow (avoids continuous filter repaints on mobile) */
 .animate-glow-diya {
-  animation: glow-diya 2.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.55));
 }
 
 .animate-sway {
@@ -234,21 +240,48 @@ html {
 
 .animate-aurora {
   animation: auroraBreath 12s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
+/* Static subtle border glow to avoid per-frame box-shadow repaints while scrolling */
 .animate-border-glow {
-  animation: borderGlow 5s ease-in-out infinite;
+  box-shadow: 0 0 24px rgba(197, 168, 80, 0.12), inset 0 0 18px rgba(197, 168, 80, 0.04);
 }
 
-/* Reusable luxury glass section card */
+/* Reusable luxury glass section card (blur disabled on mobile GPUs for 60fps scroll) */
 .royal-glass-card {
-  background: linear-gradient(160deg, rgba(24, 21, 18, 0.72) 0%, rgba(14, 12, 10, 0.82) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: linear-gradient(160deg, rgba(24, 21, 18, 0.9) 0%, rgba(14, 12, 10, 0.94) 100%);
   border: 1px solid rgba(197, 168, 80, 0.22);
   box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.65),
+    0 20px 48px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255, 245, 214, 0.08);
+  contain: layout style;
+}
+
+@media (min-width: 768px) {
+  .royal-glass-card {
+    background: linear-gradient(160deg, rgba(24, 21, 18, 0.72) 0%, rgba(14, 12, 10, 0.82) 100%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow:
+      0 24px 64px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 245, 214, 0.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-float,
+  .animate-pulse-slow,
+  .animate-sparkle,
+  .animate-spin-slow,
+  .animate-flicker,
+  .animate-sway,
+  .animate-aurora {
+    animation: none !important;
+  }
 }
 
 /* Light Mode (Royal Ivory Pearl & Burnished Gold) */

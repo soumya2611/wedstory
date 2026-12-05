@@ -54,6 +54,8 @@ const CoupleProfile = ({ config }) => {
                 <img
                   src={config?.bride?.image || brideImg}
                   alt={`Bride ${config?.bride?.firstName || 'Bride'}`}
+                  loading="lazy"
+                  decoding="async"
                   className={`w-full h-full object-cover brightness-95 group-hover:brightness-105 group-hover:scale-105 transition duration-700 ${
                     config?.coupleImageGrayscale !== false ? 'grayscale' : ''
                   }`}
@@ -122,6 +124,8 @@ const CoupleProfile = ({ config }) => {
                 <img
                   src={config?.groom?.image || groomImg}
                   alt={`Groom ${config?.groom?.firstName || 'Groom'}`}
+                  loading="lazy"
+                  decoding="async"
                   className={`w-full h-full object-cover brightness-95 group-hover:brightness-105 group-hover:scale-105 transition duration-700 ${
                     config?.coupleImageGrayscale !== false ? 'grayscale' : ''
                   }`}
