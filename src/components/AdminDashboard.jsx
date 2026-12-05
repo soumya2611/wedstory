@@ -86,14 +86,16 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
 
   const handleTextChange = (path, value) => {
     const keys = path.split('.');
-    const updated = { ...config };
-    let current = updated;
-    for (let i = 0; i < keys.length - 1; i++) {
-      current[keys[i]] = { ...(current[keys[i]] || {}) };
-      current = current[keys[i]];
-    }
-    current[keys[keys.length - 1]] = value;
-    setConfig(updated);
+    setConfig((prev) => {
+      const updated = { ...prev };
+      let current = updated;
+      for (let i = 0; i < keys.length - 1; i++) {
+        current[keys[i]] = { ...(current[keys[i]] || {}) };
+        current = current[keys[i]];
+      }
+      current[keys[keys.length - 1]] = value;
+      return updated;
+    });
   };
 
   const uploadFileToServer = async (file, progressKey) => {
