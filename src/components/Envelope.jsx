@@ -57,24 +57,27 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
   const [isUnmounted, setIsUnmounted] = useState(false);
   const [showWhirlpool, setShowWhirlpool] = useState(false);
   const [isUnlocking, setIsUnlocking] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const unlockIntervalRef = useRef(null);
+  const unlockRafRef = useRef(null);
+  const progressTextRef = useRef(null);
+  const timersRef = useRef([]);
 
   // Disable body scrolling when envelope is mounted and cleanup timers
   useEffect(() => {
     document.body.style.overflow = 'hidden';
+    const timers = timersRef.current;
     return () => {
       document.body.style.overflow = 'unset';
-      if (unlockIntervalRef.current) {
-        clearInterval(unlockIntervalRef.current);
+      if (unlockRafRef.current !== null) {
+        cancelAnimationFrame(unlockRafRef.current);
       }
+      timers.forEach((id) => clearTimeout(id));
     };
   }, []);
 
   const triggerDoorOpen = () => {
-    if (unlockIntervalRef.current) {
-      clearInterval(unlockIntervalRef.current);
-      unlockIntervalRef.current = null;
+    if (unlockRafRef.current !== null) {
+      cancelAnimationFrame(unlockRafRef.current);
+      unlockRafRef.current = null;
     }
     setIsOpening(true);
     setShowWhirlpool(true);
@@ -83,13 +86,17 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
       onOpen();
     }
 
-    setTimeout(() => {
-      setIsOpened(true);
-    }, 600);
+    timersRef.current.push(
+      setTimeout(() => {
+        setIsOpened(true);
+      }, 250)
+    );
 
-    setTimeout(() => {
-      setIsUnmounted(true);
-    }, 2000);
+    timersRef.current.push(
+      setTimeout(() => {
+        setIsUnmounted(true);
+      }, 1650)
+    );
   };
 
   const handleOpenClick = () => {
@@ -107,22 +114,27 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
       onUnlock();
     }
 
-    let currentProgress = 0;
-    unlockIntervalRef.current = setInterval(() => {
-      currentProgress += 2;
-      setProgress(Math.min(100, currentProgress));
-
-      if (currentProgress >= 100) {
-        triggerDoorOpen();
+    const durationMs = 2500;
+    const startTime = performance.now();
+    const tick = (now) => {
+      const pct = Math.min(100, Math.round(((now - startTime) / durationMs) * 100));
+      if (progressTextRef.current) {
+        progressTextRef.current.textContent = `${pct}%`;
       }
-    }, 50); // 50ms * 50 = 2500ms (2.5 seconds)
+      if (pct >= 100) {
+        triggerDoorOpen();
+        return;
+      }
+      unlockRafRef.current = requestAnimationFrame(tick);
+    };
+    unlockRafRef.current = requestAnimationFrame(tick);
   };
 
   if (isUnmounted) return null;
 
   return (
     <div
-      className={`fixed inset-0 z-55 flex items-center justify-center overflow-hidden bg-stone-950 transition-opacity duration-1000 ${
+      className={`fixed inset-0 z-55 flex items-center justify-center overflow-hidden bg-stone-950 transition-opacity duration-[1100ms] ease-out will-change-[opacity] ${
         isOpened ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
@@ -363,10 +375,10 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
 
       {/* CENTRAL CARD CONTENT (Frosted Glass Card - fades out when click starts) */}
       <div
-        className={`relative mt-10 sm:mt-12 flex flex-col items-center justify-center z-30 transition-all duration-500 w-[90%] max-w-sm px-7 py-9 sm:px-10 sm:py-11 text-center rounded-3xl royal-glass-card overflow-hidden ${
+        className={`relative mt-10 sm:mt-12 flex flex-col items-center justify-center z-30 transition-[opacity,transform] duration-400 ease-out will-change-[opacity,transform] w-[90%] max-w-sm px-7 py-9 sm:px-10 sm:py-11 text-center rounded-3xl royal-glass-card overflow-hidden ${
           isLight ? 'ring-1 ring-amber-900/10' : 'ring-1 ring-white/10'
         } ${
-          isOpening ? 'opacity-0 scale-90 pointer-events-none' : 'opacity-100 scale-100'
+          isOpening ? 'opacity-0 scale-95 pointer-events-none' : 'opacity-100 scale-100'
         }`}
       >
         {/* Subtle Inner Gilded Frame */}
@@ -446,9 +458,7 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
                 stroke="#bf953f"
                 strokeWidth="2"
                 fill="transparent"
-                strokeDasharray={2 * Math.PI * 46}
-                strokeDashoffset={2 * Math.PI * 46 * (1 - progress / 100)}
-                className="transition-all duration-100 ease-linear"
+                className="animate-unlock-ring"
               />
             </svg>
           )}
@@ -471,8 +481,11 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
 
           {isUnlocking ? (
             <>
-              <span className={`font-serif text-[10px] tracking-[2px] font-bold ${isLight ? 'text-white' : 'text-gold-400'}`}>
-                {progress}%
+              <span
+                ref={progressTextRef}
+                className={`font-serif text-[10px] tracking-[2px] font-bold ${isLight ? 'text-white' : 'text-gold-400'}`}
+              >
+                0%
               </span>
               <span className={`font-sans text-[7px] tracking-[1px] uppercase ${isLight ? 'text-amber-50' : 'text-stone-300'}`}>
                 UNLOCKING
@@ -500,46 +513,14 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
           </button>
         )}
       </div>
-      {/* WHIRLPOOL PORTAL ANIMATION */}
+      {/* WHIRLPOOL PORTAL ANIMATION (GPU transform + opacity only) */}
       {showWhirlpool && (
         <div className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none overflow-hidden">
-          <style>{`
-            @keyframes whirlpool {
-              0% {
-                transform: scale(0) rotate(0deg);
-                opacity: 0;
-                border-radius: 50%;
-              }
-              30% {
-                transform: scale(2.5) rotate(180deg);
-                opacity: 0.95;
-                border-radius: 45%;
-              }
-              60% {
-                transform: scale(6) rotate(480deg);
-                opacity: 1;
-                border-radius: 20%;
-              }
-              80% {
-                transform: scale(8.5) rotate(720deg);
-                opacity: 0.95;
-                border-radius: 0%;
-              }
-              100% {
-                transform: scale(11) rotate(960deg);
-                opacity: 0;
-                border-radius: 0%;
-              }
-            }
-            .animate-whirlpool {
-              animation: whirlpool 1.8s cubic-bezier(0.15, 0.85, 0.35, 1) forwards;
-            }
-          `}</style>
           <div
-            className="w-48 h-48 rounded-full animate-whirlpool"
+            className="w-44 h-44 rounded-full animate-whirlpool"
             style={{
-              background: 'radial-gradient(circle, #dc2626 10%, #991b1b 35%, #7f1d1d 60%, #450a0a 80%, transparent 100%)',
-              boxShadow: '0 0 60px rgba(220, 38, 38, 0.6), inset 0 0 40px rgba(0, 0, 0, 0.8)'
+              background:
+                'radial-gradient(circle, rgba(239,68,68,0.95) 0%, rgba(185,28,28,0.85) 32%, rgba(127,29,29,0.65) 58%, rgba(69,10,10,0.3) 78%, transparent 100%)',
             }}
           />
         </div>

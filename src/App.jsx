@@ -1080,10 +1080,10 @@ function App() {
         setShowAutoPlayPrompt(false);
       }
     }
-    // Remove envelope from DOM after sliding animation completes (2000ms to allow whirlpool fadeout)
+    // Remove envelope from DOM after door & portal animations finish
     setTimeout(() => {
       setShowEnvelope(false);
-    }, 2000);
+    }, 1750);
   };
 
   // Wait for first live DB fetch on fresh browsers so guests never see stale bundled defaults
