@@ -1767,6 +1767,26 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
                       placeholder="Call Phone Number (e.g. +91 98765 43210)"
                     />
                   </div>
+
+                  {/* Save & Share Actions Box Control */}
+                  <div className="border border-gold-900/20 p-5 rounded-xl bg-stone-950/20 space-y-3">
+                    <span className="text-[10px] tracking-[2px] text-gold-500 uppercase font-bold block">
+                      Save &amp; Share Actions Box (Bottom Card)
+                    </span>
+                    <p className="text-xs text-stone-400">
+                      Choose which buttons appear in the &ldquo;We Can&apos;t Wait To Celebrate With You&rdquo; card near the footer.
+                    </p>
+                    <select
+                      value={config.inviteActionsMode || 'both'}
+                      onChange={(e) => handleTextChange('inviteActionsMode', e.target.value)}
+                      className="w-full border rounded-lg py-2 px-3 text-sm focus:outline-none focus:border-gold-500 bg-stone-950 border-gold-800/30 text-gold-100"
+                    >
+                      <option value="both">Both (Add To Calendar &amp; Share Invitation)</option>
+                      <option value="calendar">Only Add To Calendar</option>
+                      <option value="share">Only Share Invitation</option>
+                      <option value="none">Hide Entire Box</option>
+                    </select>
+                  </div>
                 </div>
               </div>
             )}

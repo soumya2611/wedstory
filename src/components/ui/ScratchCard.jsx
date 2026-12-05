@@ -15,6 +15,7 @@ const ScratchCard = ({
   title = 'SCRATCH',
   subTitle = 'TO REVEAL',
   threshold = 30,
+  revealed = false,
   onComplete,
   className = '',
 }) => {
@@ -35,8 +36,10 @@ const ScratchCard = ({
     onCompleteRef.current = onComplete;
   }, [onComplete]);
   
-  const [isRevealed, setIsRevealed] = useState(false);
-  const [isFullyCleared, setIsFullyCleared] = useState(false);
+  const [isRevealed, setIsRevealed] = useState(Boolean(revealed));
+  const [isFullyCleared, setIsFullyCleared] = useState(Boolean(revealed));
+  const effectiveRevealed = Boolean(revealed) || isRevealed;
+  const effectiveFullyCleared = Boolean(revealed) || isFullyCleared;
 
   // Initialize canvas background and text
   const initCanvas = useCallback(() => {
@@ -150,6 +153,7 @@ const ScratchCard = ({
 
   // Redraw when fonts load to ensure clean typography
   useEffect(() => {
+    if (effectiveRevealed) return;
     const handleFontsReady = () => {
       initCanvas();
     };
@@ -161,7 +165,7 @@ const ScratchCard = ({
 
     // Resize observer to handle responsiveness
     const resizeObserver = new ResizeObserver(() => {
-      if (!isRevealed) {
+      if (!effectiveRevealed) {
         initCanvas();
       }
     });
@@ -176,7 +180,7 @@ const ScratchCard = ({
         clearTimeout(checkTimeoutRef.current);
       }
     };
-  }, [isRevealed, initCanvas]);
+  }, [effectiveRevealed, initCanvas]);
 
   // Setup touch-action passive handler on canvas to prevent scroll interference on mobile
   useEffect(() => {
@@ -374,7 +378,7 @@ const ScratchCard = ({
       </div>
 
       {/* Interactive Scratch Canvas Overlay */}
-      {!isFullyCleared && (
+      {!effectiveFullyCleared && (
         <canvas
           ref={canvasRef}
           onMouseDown={handleStart}
@@ -385,7 +389,7 @@ const ScratchCard = ({
           onTouchMove={handleMove}
           onTouchEnd={handleEnd}
           className={`absolute inset-0 w-full h-full z-10 touch-pan-y cursor-pointer transition-opacity duration-500 ease-out ${
-            isRevealed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            effectiveRevealed ? 'opacity-0 pointer-events-none' : 'opacity-100'
           }`}
         />
       )}

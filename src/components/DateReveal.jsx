@@ -174,18 +174,45 @@ const CountdownTimer = ({ targetDate }) => {
   );
 };
 
-const DateReveal = ({ config }) => {
-  const [revealedStates, setRevealedStates] = useState({
-    month: false,
-    day: false,
-    year: false,
-  });
+const getRevealStorageKey = (slug, weddingDate) =>
+  `wedding_revealed_dates_${slug || 'default'}_${weddingDate || 'default'}`;
+
+const readStoredReveals = (storageKey) => {
+  try {
+    const raw = sessionStorage.getItem(storageKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        month: Boolean(parsed?.month),
+        day: Boolean(parsed?.day),
+        year: Boolean(parsed?.year),
+      };
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return { month: false, day: false, year: false };
+};
+
+const DateReveal = ({ config, slug = 'default' }) => {
+  const storageKey = getRevealStorageKey(slug, config?.weddingDate);
+  const [revealedStates, setRevealedStates] = useState(() => readStoredReveals(storageKey));
+  const [showConfetti, setShowConfetti] = useState(false);
 
   const handleReveal = (field) => {
-    setRevealedStates((prev) => ({
-      ...prev,
-      [field]: true,
-    }));
+    setRevealedStates((prev) => {
+      if (prev[field]) return prev;
+      const next = { ...prev, [field]: true };
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // Ignore storage write errors
+      }
+      if (next.month && next.day && next.year) {
+        setShowConfetti(true);
+      }
+      return next;
+    });
   };
 
   const isAllRevealed = revealedStates.month && revealedStates.day && revealedStates.year;
@@ -229,6 +256,7 @@ const DateReveal = ({ config }) => {
             <ScratchCard
               title="MONTH"
               subTitle="Scratch to Reveal"
+              revealed={revealedStates.month}
               onComplete={() => handleReveal('month')}
               className="w-full aspect-[4/3] sm:aspect-square border rounded-xl flex items-center justify-center p-2 sm:p-4 relative bg-stone-950 border-gold-800/40 shadow-inner"
             >
@@ -254,6 +282,7 @@ const DateReveal = ({ config }) => {
             <ScratchCard
               title="DAY"
               subTitle="Scratch to Reveal"
+              revealed={revealedStates.day}
               onComplete={() => handleReveal('day')}
               className="w-full aspect-[4/3] sm:aspect-square border rounded-xl flex items-center justify-center p-2 sm:p-4 relative bg-stone-950 border-gold-800/40 shadow-inner"
             >
@@ -280,6 +309,7 @@ const DateReveal = ({ config }) => {
             <ScratchCard
               title="YEAR"
               subTitle="Scratch to Reveal"
+              revealed={revealedStates.year}
               onComplete={() => handleReveal('year')}
               className="w-full aspect-[4/3] sm:aspect-square border rounded-xl flex items-center justify-center p-2 sm:p-4 relative bg-stone-950 border-gold-800/40 shadow-inner"
             >
@@ -296,8 +326,8 @@ const DateReveal = ({ config }) => {
           </div>
         </div>
 
-        {/* Confetti Overlay when all elements are revealed */}
-        {isAllRevealed && <Confetti />}
+        {/* Confetti Overlay when all elements are newly revealed */}
+        {isAllRevealed && showConfetti && <Confetti />}
 
         {/* Reveal Message */}
         <div className="mt-8 min-h-[4rem] flex flex-col items-center justify-center px-4">

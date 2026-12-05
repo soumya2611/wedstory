@@ -237,6 +237,18 @@ const Timeline = ({ events }) => {
 // Calendar Download & Share Invitation Bar
 const InviteActions = ({ config }) => {
   const [copied, setCopied] = useState(false);
+  const mode = config?.inviteActionsMode || 'both';
+  const showCalendar = mode === 'both' || mode === 'calendar';
+  const showShare = mode === 'both' || mode === 'share';
+
+  if (!showCalendar && !showShare) return null;
+
+  const eyebrowText =
+    showCalendar && showShare
+      ? 'Save & Share The Joy'
+      : showCalendar
+        ? 'Save The Date'
+        : 'Share The Joy';
 
   const handleDownloadCalendar = () => {
     const startRaw = config?.weddingDate ? new Date(config.weddingDate) : new Date('2026-07-04T17:00:00');
@@ -301,32 +313,36 @@ const InviteActions = ({ config }) => {
     <section className="w-full max-w-2xl mx-auto px-6">
       <div className="royal-glass-card rounded-2xl p-6 sm:p-8 text-center">
         <p className="font-sans text-[10px] tracking-[3px] uppercase text-gold-400/80 font-semibold mb-2">
-          Save & Share The Joy
+          {eyebrowText}
         </p>
         <h3 className="font-serif text-xl sm:text-2xl text-gold-100 tracking-[1.5px] mb-5">
           We Can&apos;t Wait To Celebrate With You
         </h3>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
-          <button
-            type="button"
-            onClick={handleDownloadCalendar}
-            className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-600 via-gold-500 to-gold-600 hover:from-gold-500 hover:to-gold-400 text-stone-950 font-sans text-xs font-bold tracking-[1.5px] uppercase shadow-[0_4px_20px_rgba(197,168,80,0.25)] transition-all duration-300 cursor-pointer active:scale-95"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <span>Add To Calendar</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleShare}
-            className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-5 py-2.5 rounded-xl border border-gold-500/35 bg-stone-950/60 hover:border-gold-400 hover:bg-stone-900 text-gold-200 font-sans text-xs font-semibold tracking-[1.5px] uppercase transition-all duration-300 cursor-pointer active:scale-95"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-            </svg>
-            <span>{copied ? 'Invitation Link Copied!' : 'Share Invitation'}</span>
-          </button>
+          {showCalendar && (
+            <button
+              type="button"
+              onClick={handleDownloadCalendar}
+              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-600 via-gold-500 to-gold-600 hover:from-gold-500 hover:to-gold-400 text-stone-950 font-sans text-xs font-bold tracking-[1.5px] uppercase shadow-[0_4px_20px_rgba(197,168,80,0.25)] transition-all duration-300 cursor-pointer active:scale-95"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <span>Add To Calendar</span>
+            </button>
+          )}
+          {showShare && (
+            <button
+              type="button"
+              onClick={handleShare}
+              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-5 py-2.5 rounded-xl border border-gold-500/35 bg-stone-950/60 hover:border-gold-400 hover:bg-stone-900 text-gold-200 font-sans text-xs font-semibold tracking-[1.5px] uppercase transition-all duration-300 cursor-pointer active:scale-95"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+              <span>{copied ? 'Invitation Link Copied!' : 'Share Invitation'}</span>
+            </button>
+          )}
         </div>
       </div>
     </section>
@@ -839,6 +855,9 @@ const getCachedConfig = (slug) => {
 // Main App Assembler
 function App() {
   const audioRef = useRef(null);
+  const wasPlayingBeforeHideRef = useRef(false);
+  const savedScrollYRef = useRef(0);
+  const prevHashRef = useRef(window.location.hash);
   const [isPlaying, setIsPlaying] = useState(false);
   const [showAutoPlayPrompt, setShowAutoPlayPrompt] = useState(false);
   const [showEnvelope, setShowEnvelope] = useState(true);
@@ -885,8 +904,24 @@ function App() {
   const hasThemesongMusic = isThemesongEnabled && !!currentThemesong;
 
   useEffect(() => {
+    const isPrintedHash = (h) => h === '#/printed-card' || h === '#/hardcopy';
+
     const handleHashChange = () => {
-      setHash(window.location.hash);
+      const nextHash = window.location.hash;
+      const prevHash = prevHashRef.current;
+
+      if (!isPrintedHash(prevHash) && isPrintedHash(nextHash)) {
+        savedScrollYRef.current = window.scrollY;
+        requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      } else if (isPrintedHash(prevHash) && !isPrintedHash(nextHash)) {
+        requestAnimationFrame(() =>
+          window.scrollTo({ top: savedScrollYRef.current || 0, behavior: 'instant' })
+        );
+      }
+
+      prevHashRef.current = nextHash;
+      setHash(nextHash);
+
       const cached = getCachedConfig(getCardSlug());
       if (cached) {
         setConfig(cached);
@@ -1025,15 +1060,68 @@ function App() {
     };
   }, [hash, showEnvelope, currentLockscreen]);
 
+  // Pause music immediately when phone locks, tab is hidden, or user leaves to home screen
+  useEffect(() => {
+    const pauseForBackground = () => {
+      const audio = audioRef.current;
+      if (audio && !audio.paused) {
+        wasPlayingBeforeHideRef.current = true;
+        audio.pause();
+        setIsPlaying(false);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        pauseForBackground();
+      } else if (wasPlayingBeforeHideRef.current && hash !== '#/admin') {
+        wasPlayingBeforeHideRef.current = false;
+        const audio = audioRef.current;
+        if (audio) {
+          const activeSrc = showEnvelope ? currentLockscreen : currentThemesong;
+          if (activeSrc) {
+            if (audio.getAttribute('src') !== activeSrc) {
+              audio.src = activeSrc;
+              audio.loop = true;
+              audio.load();
+            }
+            audio
+              .play()
+              .then(() => {
+                setIsPlaying(true);
+                setShowAutoPlayPrompt(false);
+              })
+              .catch(() => {
+                setIsPlaying(false);
+              });
+          }
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', pauseForBackground);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', pauseForBackground);
+    };
+  }, [hash, showEnvelope, currentLockscreen, currentThemesong]);
+
   const togglePlay = () => {
     const audio = audioRef.current;
     if (!audio) return;
     const activeSrc = showEnvelope ? currentLockscreen : currentThemesong;
     if (!activeSrc) return;
-    if (isPlaying) {
+    if (isPlaying && !audio.paused) {
+      wasPlayingBeforeHideRef.current = false;
       audio.pause();
       setIsPlaying(false);
     } else {
+      if (audio.getAttribute('src') !== activeSrc) {
+        audio.src = activeSrc;
+        audio.loop = true;
+        audio.load();
+      }
       audio.play()
         .then(() => {
           setIsPlaying(true);
@@ -1119,33 +1207,7 @@ function App() {
     );
   }
 
-  // Render Standalone Printed Hardcopy Card Route
-  if (hash === '#/printed-card' || hash === '#/hardcopy') {
-    return (
-      <div
-        data-theme={colorMode}
-        className="invitation-root relative min-h-screen text-stone-200 overflow-x-hidden selection:bg-gold-500 selection:text-stone-950"
-        style={{ backgroundColor: resolveColor(config.customBgColor) || (isLight ? '#faf4e8' : activeTheme.baseBg) || '#0c0a09' }}
-      >
-        <AmbientBackdrop
-          bgStyle={customBgStyle}
-          hasImageBg={hasImageBg}
-          themePreset={config?.themePreset}
-          particleMode={config?.ambientParticles || 'both'}
-          isLight={isLight}
-        />
-        <SideBorders />
-        <PrintedCardPage
-          config={config}
-          guestName={guestName}
-          onBack={() => {
-            window.location.hash = '';
-          }}
-        />
-      </div>
-    );
-  }
-
+  const isPrintedCardRoute = hash === '#/printed-card' || hash === '#/hardcopy';
   const showBlessings = config?.blessings?.enabled !== false;
   const showStory = config?.storyEnabled !== false && Array.isArray(config?.story) && config.story.length > 0;
   const showGallery = config?.galleryEnabled !== false && Array.isArray(config?.gallery) && config.gallery.length > 0;
@@ -1163,6 +1225,7 @@ function App() {
         config?.guestInfo?.whatsappNumber
     );
   const showRsvp = config?.rsvpEnabled !== false;
+  const showInviteActions = (config?.inviteActionsMode || 'both') !== 'none';
 
   return (
     <div 
@@ -1171,7 +1234,7 @@ function App() {
       style={{ backgroundColor: resolveColor(config.customBgColor) || (isLight ? '#faf4e8' : activeTheme.baseBg) || '#0c0a09' }}
     >
       {/* Top Scroll Progress Gold Thread */}
-      <ScrollProgress />
+      {!isPrintedCardRoute && <ScrollProgress />}
 
       {/* Unified Living Page Background (Seamless across Cover & all sections) */}
       <AmbientBackdrop
@@ -1183,7 +1246,7 @@ function App() {
       />
 
       {/* Envelope Opening Gatekeeper Overlay */}
-      {showEnvelope && (
+      {showEnvelope && !isPrintedCardRoute && (
         <Envelope
           config={config}
           onUnlock={handleUnlockInvitation}
@@ -1194,25 +1257,37 @@ function App() {
         />
       )}
 
-      {/* Background Music Audio Element (Starts with lockscreen loops) */}
+      {/* Background Music Audio Element (Kept mounted across main & printed-card routes) */}
       <audio ref={audioRef} src={currentLockscreen || undefined} loop preload="metadata" />
 
       {/* Ornate Traditional Side Borders (Left and Right Viewport Edges) */}
       <SideBorders />
 
-      {/* Hero Cover Section */}
-      <Cover
-        config={config}
-        isPlaying={isPlaying}
-        togglePlay={togglePlay}
-        showAutoPlayPrompt={showAutoPlayPrompt}
-        customBgStyle={customBgStyle}
-        hasMusic={hasThemesongMusic}
-        isLight={isLight}
-      />
+      {/* Standalone Printed Hardcopy Card View (overlay keeps main state, scroll & music intact) */}
+      {isPrintedCardRoute && (
+        <PrintedCardPage
+          config={config}
+          guestName={guestName}
+          onBack={() => {
+            window.location.hash = '';
+          }}
+        />
+      )}
 
-      {/* Scrollable Content Container flowing seamlessly over the unified backdrop */}
-      <main className="relative z-10 pb-20 px-4 sm:px-6 space-y-6 md:space-y-10">
+      <div className={isPrintedCardRoute ? 'hidden' : ''}>
+        {/* Hero Cover Section */}
+        <Cover
+          config={config}
+          isPlaying={isPlaying}
+          togglePlay={togglePlay}
+          showAutoPlayPrompt={showAutoPlayPrompt}
+          customBgStyle={customBgStyle}
+          hasMusic={hasThemesongMusic}
+          isLight={isLight}
+        />
+
+        {/* Scrollable Content Container flowing seamlessly over the unified backdrop */}
+        <main className="relative z-10 pb-20 px-4 sm:px-6 space-y-6 md:space-y-10">
         {/* Couple Profile Section */}
         <ScrollReveal>
           <CoupleProfile config={config} />
@@ -1256,7 +1331,7 @@ function App() {
 
         {/* Date Reveal Section */}
         <ScrollReveal>
-          <DateReveal config={config} />
+          <DateReveal config={config} slug={cardSlug} />
         </ScrollReveal>
 
         <SectionDivider />
@@ -1293,12 +1368,16 @@ function App() {
           </>
         )}
 
-        <SectionDivider />
+        {showInviteActions && (
+          <>
+            <SectionDivider />
 
-        {/* Save Date & Share Actions */}
-        <ScrollReveal>
-          <InviteActions config={config} />
-        </ScrollReveal>
+            {/* Save Date & Share Actions */}
+            <ScrollReveal>
+              <InviteActions config={config} />
+            </ScrollReveal>
+          </>
+        )}
 
         {/* Footer Credit */}
         <footer className="text-center pt-14 pb-6 px-4 select-none space-y-4">
@@ -1310,7 +1389,8 @@ function App() {
             {config.footerCreditCopy}
           </p>
         </footer>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }
