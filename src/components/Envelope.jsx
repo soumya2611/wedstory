@@ -47,6 +47,163 @@ const GoldDust = () => {
   );
 };
 
+// Ornate Traditional Corner Scroll Motif (reused across all 4 door corners)
+const CornerFiligree = ({ className }) => (
+  <svg className={className} viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.2">
+    <path d="M 8,92 Q 18,45 55,34" />
+    <path d="M 8,92 Q 48,18 66,8" />
+    <path d="M 8,92 Q 75,78 92,52" />
+    <path d="M 18,82 C 26,64 40,56 54,60 C 44,72 30,82 18,82 Z" fill="currentColor" fillOpacity="0.14" />
+    <path d="M 24,62 C 30,44 42,34 52,36" strokeDasharray="2 2" />
+    <circle cx="55" cy="34" r="2.2" fill="currentColor" />
+    <circle cx="66" cy="8" r="2.2" fill="currentColor" />
+    <circle cx="92" cy="52" r="2.2" fill="currentColor" />
+  </svg>
+);
+
+// Shared Palace Door Renderer (Left & Right symmetrical gilded doors)
+const PalaceDoor = ({ side, isOpened, isLight, doorBackground, envelopeBg }) => {
+  const isLeft = side === 'left';
+  return (
+    <div
+      className={`absolute ${isLeft ? 'left-0 border-r' : 'right-0 border-l'} top-0 w-1/2 h-full transition-transform duration-[1200ms] ease-in-out will-change-transform z-20 overflow-hidden ${
+        isLight ? 'border-gold-600/40' : 'border-stone-800'
+      } ${isOpened ? (isLeft ? '-translate-x-full' : 'translate-x-full') : 'translate-x-0'}`}
+      style={{ background: doorBackground }}
+    >
+      {/* Blurred Custom Background Image Layer */}
+      {envelopeBg && (
+        <div
+          className={`absolute inset-0 scale-110 blur-[6px] md:blur-[10px] pointer-events-none ${isLight ? 'opacity-40' : 'brightness-75'}`}
+          style={{
+            backgroundImage: `url(${envelopeBg})`,
+            backgroundSize: '200% 100%',
+            backgroundPosition: isLeft ? 'left center' : 'right center',
+            backgroundRepeat: 'no-repeat',
+          }}
+        />
+      )}
+
+      {/* Frosted Tint Overlay */}
+      <div
+        className={`absolute inset-0 md:backdrop-blur-sm pointer-events-none ${
+          isLight
+            ? envelopeBg
+              ? 'bg-[#fcf7ea]/60'
+              : isLeft
+                ? 'bg-gradient-to-r from-transparent to-amber-900/[0.04]'
+                : 'bg-gradient-to-l from-transparent to-amber-900/[0.04]'
+            : 'bg-stone-950/45'
+        }`}
+      />
+
+      {/* Double Inset Gold Door Panel Frames */}
+      <div className={`absolute inset-3 sm:inset-5 border rounded-xl pointer-events-none z-10 ${isLight ? 'border-gold-600/40' : 'border-gold-800/25'}`} />
+      <div className={`absolute inset-[18px] sm:inset-[26px] border rounded-lg pointer-events-none z-10 ${isLight ? 'border-gold-500/30' : 'border-gold-900/15'}`} />
+
+      {/* Outer Vertical Sacred Vine Pillar (visible on tablet/desktop) */}
+      <div
+        className={`hidden sm:block absolute ${isLeft ? 'left-7' : 'right-7'} top-24 bottom-10 w-8 pointer-events-none z-10 ${
+          isLight ? 'text-gold-600/45' : 'text-gold-500/25'
+        }`}
+      >
+        <svg viewBox="0 0 40 400" className="w-full h-full" preserveAspectRatio="none" fill="none" stroke="currentColor">
+          <line x1="20" y1="0" x2="20" y2="400" strokeWidth="1" strokeDasharray="3 4" />
+          {[40, 120, 200, 280, 360].map((y) => (
+            <g key={y}>
+              <path d={`M 20,${y - 18} Q 6,${y} 20,${y + 18} Q 34,${y} 20,${y - 18}`} strokeWidth="1" fill="currentColor" fillOpacity="0.12" />
+              <circle cx="20" cy={y} r="2.2" fill="currentColor" />
+            </g>
+          ))}
+        </svg>
+      </div>
+
+      {/* Horizontal Panel Dividers with Center Diamond Ornament */}
+      {['top-1/4', 'top-3/4'].map((pos) => (
+        <div key={pos} className={`absolute left-3 right-3 ${pos} flex items-center pointer-events-none z-10`}>
+          <div className={`flex-1 h-[0.5px] ${isLight ? 'bg-gold-600/25' : 'bg-gold-800/20'}`} />
+          <div className={`mx-2 w-2 h-2 rotate-45 border ${isLight ? 'border-gold-600/45 bg-gold-500/25' : 'border-gold-500/30 bg-gold-500/15'}`} />
+          <div className={`flex-1 h-[0.5px] ${isLight ? 'bg-gold-600/25' : 'bg-gold-800/20'}`} />
+        </div>
+      ))}
+
+      {/* Brass Ring Handle / Lion Knocker */}
+      <div className={`absolute ${isLeft ? 'right-2 sm:right-3' : 'left-2 sm:left-3'} top-1/2 -translate-y-1/2 z-25 pointer-events-none`}>
+        <svg
+          className={`w-10 h-10 sm:w-14 sm:h-14 ${isLeft ? '' : 'transform scale-x-[-1]'} ${
+            isLight ? 'text-gold-600/90 drop-shadow-[0_2px_6px_rgba(120,86,24,0.28)]' : 'text-gold-500/85 drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]'
+          }`}
+          viewBox="0 0 40 40"
+          fill="none"
+          stroke="currentColor"
+        >
+          <circle cx="20" cy="18" r="8" fill="currentColor" fillOpacity="0.15" strokeWidth="1" />
+          <circle cx="20" cy="18" r="2.5" fill="currentColor" />
+          <circle cx="20" cy="27" r="9" strokeWidth="2" />
+          <rect x="19" y="18" width="2" height="6" fill="currentColor" />
+        </svg>
+      </div>
+
+      {/* Rotating Ornate Royal Lotus Mandala */}
+      <div
+        className={`absolute ${isLeft ? 'right-0 translate-x-1/2' : 'left-0 -translate-x-1/2'} top-1/2 -translate-y-1/2 w-80 h-80 sm:w-[28rem] sm:h-[28rem] pointer-events-none select-none ${
+          isLight ? 'opacity-45 text-gold-600/75' : 'opacity-25 text-gold-500/80'
+        }`}
+      >
+        <svg
+          className="w-full h-full animate-spin-slow"
+          viewBox="0 0 120 120"
+          fill="none"
+          stroke="currentColor"
+          style={isLeft ? undefined : { animationDirection: 'reverse' }}
+        >
+          <circle cx="60" cy="60" r="55" strokeWidth="0.5" strokeDasharray="3 3" />
+          <circle cx="60" cy="60" r="46" strokeWidth="0.7" />
+          <circle cx="60" cy="60" r="34" strokeWidth="0.5" strokeDasharray="2 2" />
+          <circle cx="60" cy="60" r="22" strokeWidth="0.6" />
+          {Array.from({ length: 12 }).map((_, i) => {
+            const angle = i * 30;
+            return (
+              <path
+                key={`petal-${i}`}
+                d="M 60,14 C 65,24 65,32 60,38 C 55,32 55,24 60,14 Z"
+                fill="currentColor"
+                fillOpacity="0.12"
+                strokeWidth="0.45"
+                transform={`rotate(${angle} 60 60)`}
+              />
+            );
+          })}
+          {Array.from({ length: 24 }).map((_, i) => (
+            <line
+              key={i}
+              x1="60"
+              y1="60"
+              x2={60 + 55 * Math.cos((i * Math.PI) / 12)}
+              y2={60 + 55 * Math.sin((i * Math.PI) / 12)}
+              strokeWidth="0.25"
+            />
+          ))}
+        </svg>
+      </div>
+
+      {/* Top Outer Corner Scroll (Below Toran) */}
+      <CornerFiligree
+        className={`absolute ${isLeft ? 'left-5 sm:left-8' : 'right-5 sm:right-8'} top-20 sm:top-28 w-16 h-16 sm:w-24 sm:h-24 pointer-events-none select-none transform ${
+          isLeft ? 'scale-y-[-1]' : 'scale-[-1]'
+        } ${isLight ? 'opacity-45 text-gold-600/80' : 'opacity-30 text-gold-500/80'}`}
+      />
+
+      {/* Bottom Outer Corner Scroll */}
+      <CornerFiligree
+        className={`absolute ${isLeft ? 'left-5 sm:left-8' : 'right-5 sm:right-8'} bottom-5 sm:bottom-8 w-16 h-16 sm:w-24 sm:h-24 pointer-events-none select-none ${
+          isLeft ? '' : 'transform scale-x-[-1]'
+        } ${isLight ? 'opacity-45 text-gold-600/80' : 'opacity-30 text-gold-500/80'}`}
+      />
+    </div>
+  );
+};
+
 /**
  * Envelope Component (Gatekeeper Opening Transition)
  * @param {Object} props
@@ -198,216 +355,68 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
 
 
 
-      {/* LEFT PALACE DOOR */}
-      <div
-        className={`absolute left-0 top-0 w-1/2 h-full border-r transition-transform duration-[1200ms] ease-in-out will-change-transform z-20 overflow-hidden ${
-          isLight ? 'border-gold-600/35' : 'border-stone-800'
-        } ${isOpened ? '-translate-x-full' : 'translate-x-0'}`}
-        style={{ background: doorBackground }}
-      >
-        {/* Blurred Custom Background Image Layer */}
-        {config?.envelopeBg && (
-          <div
-            className={`absolute inset-0 scale-110 blur-[6px] md:blur-[10px] pointer-events-none ${isLight ? 'opacity-40' : 'brightness-75'}`}
-            style={{
-              backgroundImage: `url(${config.envelopeBg})`,
-              backgroundSize: '200% 100%',
-              backgroundPosition: 'left center',
-              backgroundRepeat: 'no-repeat',
-            }}
-          />
-        )}
-        {/* Frosted Tint Overlay */}
-        <div
-          className={`absolute inset-0 md:backdrop-blur-sm pointer-events-none ${
-            isLight
-              ? config?.envelopeBg
-                ? 'bg-[#fcf7ea]/60'
-                : 'bg-gradient-to-r from-transparent to-amber-900/[0.04]'
-              : 'bg-stone-950/45'
-          }`}
-        />
-        {/* Inset Gold Panel Frames */}
-        <div className={`absolute inset-4 sm:inset-6 border rounded-xl pointer-events-none z-10 ${isLight ? 'border-gold-600/35' : 'border-gold-800/20'}`} />
-        <div className={`absolute inset-[20px] sm:inset-[28px] border rounded-lg pointer-events-none z-10 ${isLight ? 'border-gold-500/25' : 'border-gold-900/10'}`} />
-
-        {/* Panel Line Accents */}
-        <div className={`absolute left-0 right-0 top-1/4 h-[0.5px] z-10 ${isLight ? 'bg-gold-600/20' : 'bg-gold-900/10'}`} />
-        <div className={`absolute left-0 right-0 top-3/4 h-[0.5px] z-10 ${isLight ? 'bg-gold-600/20' : 'bg-gold-900/10'}`} />
-
-        {/* Brass Ring Handle / Lion Knocker */}
-        <div className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-25 pointer-events-none">
-          <svg
-            className={`w-10 h-10 sm:w-14 sm:h-14 ${
-              isLight ? 'text-gold-600/85 drop-shadow-[0_2px_6px_rgba(120,86,24,0.28)]' : 'text-gold-500/80 drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]'
-            }`}
-            viewBox="0 0 40 40"
-            fill="none"
-            stroke="currentColor"
-          >
-            <circle cx="20" cy="18" r="8" fill="currentColor" fillOpacity="0.15" strokeWidth="1" />
-            <circle cx="20" cy="18" r="2.5" fill="currentColor" />
-            <circle cx="20" cy="27" r="9" strokeWidth="2" />
-            <rect x="19" y="18" width="2" height="6" fill="currentColor" />
-          </svg>
-        </div>
-
-        {/* Rotating Gold Mandala - Left Half */}
-        <div
-          className={`absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-72 h-72 sm:w-96 sm:h-96 pointer-events-none select-none ${
-            isLight ? 'opacity-35 text-gold-600/70' : 'opacity-20 text-gold-500/80'
-          }`}
-        >
-          <svg className="w-full h-full animate-spin-slow" viewBox="0 0 100 100" fill="none" stroke="currentColor">
-            <circle cx="50" cy="50" r="45" strokeWidth="0.5" strokeDasharray="3 3" />
-            <circle cx="50" cy="50" r="35" strokeWidth="0.75" />
-            <circle cx="50" cy="50" r="25" strokeWidth="0.5" />
-            {Array.from({ length: 24 }).map((_, i) => (
-              <line
-                key={i}
-                x1="50"
-                y1="50"
-                x2={50 + 45 * Math.cos((i * Math.PI) / 12)}
-                y2={50 + 45 * Math.sin((i * Math.PI) / 12)}
-                strokeWidth="0.25"
-              />
-            ))}
-          </svg>
-        </div>
-
-        {/* Elegant Traditional Corner Art Scroll (Bottom Left) */}
-        <div className={`absolute left-6 bottom-6 w-16 h-16 pointer-events-none select-none ${isLight ? 'opacity-40 text-gold-600/75' : 'opacity-25 text-gold-500/80'}`}>
-          <svg className="w-full h-full" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.2">
-            <path d="M 10,90 Q 20,50 50,40" />
-            <path d="M 10,90 Q 50,20 60,10" />
-            <path d="M 10,90 Q 80,80 90,60" />
-            <circle cx="50" cy="40" r="2" fill="currentColor" />
-            <circle cx="60" cy="10" r="2" fill="currentColor" />
-            <circle cx="90" cy="60" r="2" fill="currentColor" />
-          </svg>
-        </div>
-      </div>
-
-      {/* RIGHT PALACE DOOR */}
-      <div
-        className={`absolute right-0 top-0 w-1/2 h-full border-l transition-transform duration-[1200ms] ease-in-out will-change-transform z-20 overflow-hidden ${
-          isLight ? 'border-gold-600/35' : 'border-stone-800'
-        } ${isOpened ? 'translate-x-full' : 'translate-x-0'}`}
-        style={{ background: doorBackground }}
-      >
-        {/* Blurred Custom Background Image Layer */}
-        {config?.envelopeBg && (
-          <div
-            className={`absolute inset-0 scale-110 blur-[6px] md:blur-[10px] pointer-events-none ${isLight ? 'opacity-40' : 'brightness-75'}`}
-            style={{
-              backgroundImage: `url(${config.envelopeBg})`,
-              backgroundSize: '200% 100%',
-              backgroundPosition: 'right center',
-              backgroundRepeat: 'no-repeat',
-            }}
-          />
-        )}
-        {/* Frosted Tint Overlay */}
-        <div
-          className={`absolute inset-0 md:backdrop-blur-sm pointer-events-none ${
-            isLight
-              ? config?.envelopeBg
-                ? 'bg-[#fcf7ea]/60'
-                : 'bg-gradient-to-l from-transparent to-amber-900/[0.04]'
-              : 'bg-stone-950/45'
-          }`}
-        />
-        {/* Inset Gold Panel Frames */}
-        <div className={`absolute inset-4 sm:inset-6 border rounded-xl pointer-events-none z-10 ${isLight ? 'border-gold-600/35' : 'border-gold-800/20'}`} />
-        <div className={`absolute inset-[20px] sm:inset-[28px] border rounded-lg pointer-events-none z-10 ${isLight ? 'border-gold-500/25' : 'border-gold-900/10'}`} />
-
-        {/* Panel Line Accents */}
-        <div className={`absolute left-0 right-0 top-1/4 h-[0.5px] z-10 ${isLight ? 'bg-gold-600/20' : 'bg-gold-900/10'}`} />
-        <div className={`absolute left-0 right-0 top-3/4 h-[0.5px] z-10 ${isLight ? 'bg-gold-600/20' : 'bg-gold-900/10'}`} />
-
-        {/* Brass Ring Handle / Lion Knocker */}
-        <div className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-25 pointer-events-none">
-          <svg
-            className={`w-10 h-10 sm:w-14 sm:h-14 transform scale-x-[-1] ${
-              isLight ? 'text-gold-600/85 drop-shadow-[0_2px_6px_rgba(120,86,24,0.28)]' : 'text-gold-500/80 drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]'
-            }`}
-            viewBox="0 0 40 40"
-            fill="none"
-            stroke="currentColor"
-          >
-            <circle cx="20" cy="18" r="8" fill="currentColor" fillOpacity="0.15" strokeWidth="1" />
-            <circle cx="20" cy="18" r="2.5" fill="currentColor" />
-            <circle cx="20" cy="27" r="9" strokeWidth="2" />
-            <rect x="19" y="18" width="2" height="6" fill="currentColor" />
-          </svg>
-        </div>
-
-        {/* Rotating Gold Mandala - Right Half (Reverse direction) */}
-        <div
-          className={`absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 w-72 h-72 sm:w-96 sm:h-96 pointer-events-none select-none ${
-            isLight ? 'opacity-35 text-gold-600/70' : 'opacity-20 text-gold-500/80'
-          }`}
-        >
-          <svg className="w-full h-full animate-spin-slow" viewBox="0 0 100 100" fill="none" stroke="currentColor" style={{ animationDirection: 'reverse' }}>
-            <circle cx="50" cy="50" r="45" strokeWidth="0.5" strokeDasharray="3 3" />
-            <circle cx="50" cy="50" r="35" strokeWidth="0.75" />
-            <circle cx="50" cy="50" r="25" strokeWidth="0.5" />
-            {Array.from({ length: 24 }).map((_, i) => (
-              <line
-                key={i}
-                x1="50"
-                y1="50"
-                x2={50 + 45 * Math.cos((i * Math.PI) / 12)}
-                y2={50 + 45 * Math.sin((i * Math.PI) / 12)}
-                strokeWidth="0.25"
-              />
-            ))}
-          </svg>
-        </div>
-
-        {/* Elegant Traditional Corner Art Scroll (Bottom Right) */}
-        <div className={`absolute right-6 bottom-6 w-16 h-16 pointer-events-none select-none transform scale-x-[-1] ${isLight ? 'opacity-40 text-gold-600/75' : 'opacity-25 text-gold-500/80'}`}>
-          <svg className="w-full h-full" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.2">
-            <path d="M 10,90 Q 20,50 50,40" />
-            <path d="M 10,90 Q 50,20 60,10" />
-            <path d="M 10,90 Q 80,80 90,60" />
-            <circle cx="50" cy="40" r="2" fill="currentColor" />
-            <circle cx="60" cy="10" r="2" fill="currentColor" />
-            <circle cx="90" cy="60" r="2" fill="currentColor" />
-          </svg>
-        </div>
-      </div>
+      {/* LEFT & RIGHT SYMMETRICAL PALACE DOORS */}
+      <PalaceDoor
+        side="left"
+        isOpened={isOpened}
+        isLight={isLight}
+        doorBackground={doorBackground}
+        envelopeBg={config?.envelopeBg}
+      />
+      <PalaceDoor
+        side="right"
+        isOpened={isOpened}
+        isLight={isLight}
+        doorBackground={doorBackground}
+        envelopeBg={config?.envelopeBg}
+      />
 
       {/* CENTRAL CARD CONTENT (Frosted Glass Card - fades out when click starts) */}
       <div
-        className={`relative mt-10 sm:mt-12 flex flex-col items-center justify-center z-30 transition-[opacity,transform] duration-400 ease-out will-change-[opacity,transform] w-[90%] max-w-sm px-7 py-9 sm:px-10 sm:py-11 text-center rounded-3xl royal-glass-card overflow-hidden ${
-          isLight ? 'ring-1 ring-amber-900/10' : 'ring-1 ring-white/10'
+        className={`relative mt-10 sm:mt-12 flex flex-col items-center justify-center z-30 transition-[opacity,transform] duration-400 ease-out will-change-[opacity,transform] w-[90%] max-w-sm px-7 py-8 sm:px-10 sm:py-10 text-center rounded-3xl royal-glass-card overflow-hidden ${
+          isLight ? 'ring-1 ring-amber-900/15' : 'ring-1 ring-white/10'
         } ${
           isOpening ? 'opacity-0 scale-95 pointer-events-none' : 'opacity-100 scale-100'
         }`}
       >
-        {/* Subtle Inner Gilded Frame */}
-        <div className={`absolute inset-3 border rounded-2xl pointer-events-none ${isLight ? 'border-gold-600/20' : 'border-gold-500/15'}`} />
+        {/* Subtle Inner Gilded Frame & Corner Brackets */}
+        <div className={`absolute inset-3 border rounded-2xl pointer-events-none ${isLight ? 'border-gold-600/25' : 'border-gold-500/15'}`} />
+        <div className="absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 rounded-tl-lg border-gold-500/45 pointer-events-none" />
+        <div className="absolute top-3 right-3 w-4 h-4 border-t-2 border-r-2 rounded-tr-lg border-gold-500/45 pointer-events-none" />
+        <div className="absolute bottom-3 left-3 w-4 h-4 border-b-2 border-l-2 rounded-bl-lg border-gold-500/45 pointer-events-none" />
+        <div className="absolute bottom-3 right-3 w-4 h-4 border-b-2 border-r-2 rounded-br-lg border-gold-500/45 pointer-events-none" />
+
         {/* Subtle Glass Sheen Highlight */}
         <div
           className={`absolute inset-0 pointer-events-none -z-10 ${
             isLight
-              ? 'bg-gradient-to-b from-white/60 via-transparent to-amber-100/20'
+              ? 'bg-gradient-to-b from-white/65 via-transparent to-amber-100/25'
               : 'bg-gradient-to-b from-white/[0.07] via-transparent to-black/25'
           }`}
         />
-        {/* Sanskrit Shloka Icon Header */}
-        <svg
-          className="w-12 h-12 text-gold-500 mb-4 animate-sparkle"
-          viewBox="0 0 100 100"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-        >
-          <path d="M50 15 C 50 15, 38 25, 38 45 C 38 55, 45 65, 50 70 C 55 65, 62 55, 62 45 C 62 25, 50 15, 50 15 Z" />
-          <path d="M50 30 L50 60" />
-          <circle cx="50" cy="45" r="5" fill="currentColor" />
-        </svg>
+
+        {/* Sacred Lotus & Kalash Royal Crest */}
+        <div className="flex items-center justify-center space-x-2.5 mb-3">
+          <div className="h-[0.5px] w-8 bg-gradient-to-r from-transparent to-gold-500/60" />
+          <svg
+            className="w-11 h-11 text-gold-500 animate-sparkle"
+            viewBox="0 0 100 100"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          >
+            {/* Outer Lotus Petals */}
+            <path d="M50 16 C 58 28, 58 42, 50 52 C 42 42, 42 28, 50 16 Z" fill="currentColor" fillOpacity="0.16" />
+            <path d="M50 52 C 36 46, 26 36, 28 24 C 38 28, 46 38, 50 52 Z" fill="currentColor" fillOpacity="0.1" />
+            <path d="M50 52 C 64 46, 74 36, 72 24 C 62 28, 54 38, 50 52 Z" fill="currentColor" fillOpacity="0.1" />
+            {/* Sacred Kalash Base */}
+            <path d="M36 58 C 32 72, 40 82, 50 82 C 60 82, 68 72, 64 58 Z" fill="currentColor" fillOpacity="0.14" />
+            <path d="M38 58 H 62" strokeWidth="1.8" />
+            <path d="M40 85 H 60" strokeWidth="1.6" />
+            <circle cx="50" cy="70" r="2.5" fill="currentColor" />
+          </svg>
+          <div className="h-[0.5px] w-8 bg-gradient-to-l from-transparent to-gold-500/60" />
+        </div>
 
         {guestName && (
           <div className="mb-3 px-3.5 py-1 rounded-full border border-gold-400/35 bg-gold-500/10 text-[10px] font-sans tracking-[2px] uppercase text-gold-200 font-semibold">

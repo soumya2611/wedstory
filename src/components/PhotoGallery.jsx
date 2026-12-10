@@ -110,25 +110,18 @@ const PhotoGallery = ({ config }) => {
         </div>
       )}
 
-      {/* Carousel Controls & Lightbox Trigger */}
-      <div className="mt-6 flex items-center justify-center gap-3 text-[10px] font-sans uppercase tracking-[2px] text-stone-400">
-        {shouldLoop && (
+      {/* Carousel Play / Pause Control */}
+      {shouldLoop && (
+        <div className="mt-6 flex items-center justify-center">
           <button
             type="button"
             onClick={() => setIsPaused((prev) => !prev)}
-            className="px-3 py-1 rounded-full border border-gold-500/30 bg-stone-950/60 hover:border-gold-400 text-gold-300 transition cursor-pointer"
+            className="px-4 py-1.5 rounded-full border border-gold-500/35 bg-stone-950/60 hover:border-gold-400 text-[10px] font-sans uppercase tracking-[2px] text-gold-300 transition cursor-pointer"
           >
-            {isPaused ? '▶ Resume' : '⏸ Pause'}
+            {isPaused ? '▶ Play' : '⏸ Pause'}
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => setSelectedIndex(0)}
-          className="px-3 py-1 rounded-full border border-gold-500/30 bg-stone-950/60 hover:border-gold-400 text-gold-300 transition cursor-pointer"
-        >
-          View Fullscreen ({photos.length})
-        </button>
-      </div>
+        </div>
+      )}
 
       {/* Interactive Lightbox */}
       {activePhoto && (
