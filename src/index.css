@@ -267,6 +267,23 @@ html {
   }
 }
 
+/* Smooth GPU left-to-right marquee for Pre-Wedding Photo Carousel */
+@keyframes galleryMarqueeLTR {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-gallery-ltr {
+  animation-name: galleryMarqueeLTR;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
 .animate-whirlpool {
   animation: whirlpool 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: transform, opacity;

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { getOrderedCouple } from '../utils/coupleOrder';
+import { getNameFontPreset } from '../utils/themes';
 
 // Floating Golden Dust Particle Field
 const GoldDust = () => {
@@ -134,6 +135,7 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
   if (isUnmounted) return null;
 
   const { first, second } = getOrderedCouple(config);
+  const nameFont = getNameFontPreset(config?.nameFont);
 
   return (
     <div
@@ -418,9 +420,15 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
         </span>
         
         <h2
-          className={`font-script text-5xl sm:text-6xl gold-text-gradient font-bold tracking-wide py-2 mb-3 animate-float ${
+          className={`text-5xl sm:text-6xl gold-text-gradient font-bold py-2 mb-3 animate-float ${
             isLight ? 'drop-shadow-[0_2px_10px_rgba(176,130,34,0.2)]' : 'drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]'
           }`}
+          style={{
+            fontFamily: nameFont.fontFamily,
+            fontStyle: nameFont.fontStyle,
+            textTransform: nameFont.textTransform,
+            letterSpacing: nameFont.letterSpacing,
+          }}
         >
           {first?.firstName} &amp; {second?.firstName}
         </h2>

@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import QRCode from 'qrcode';
 import { API_BASE_URL } from '../utils/api';
-import { THEME_PRESETS } from '../utils/themes';
+import { THEME_PRESETS, NAME_FONT_PRESETS } from '../utils/themes';
+import { SECTION_DEFINITIONS, DEFAULT_SECTION_ORDER, resolveSectionOrder } from '../utils/sectionOrder';
+import { getOrderedCouple } from '../utils/coupleOrder';
 
 const TOKEN_STORAGE_KEY = 'admin_token';
 
@@ -165,54 +167,39 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
     if (!file) return;
     const url = await uploadFileToServer(file, 'gallery');
     if (url) {
-      const nextGallery = [...(config.gallery || []), { id: `photo_${Date.now()}`, url, caption: '' }];
-      setConfig((prev) => ({ ...prev, gallery: nextGallery }));
+      setConfig((prev) => ({
+        ...prev,
+        galleryEnabled: true,
+        gallery: [...(prev.gallery || []), { id: `photo_${Date.now()}`, url, caption: '' }]
+      }));
     }
     e.target.value = '';
   };
 
   const handleGalleryCaption = (index, caption) => {
-    const next = [...(config.gallery || [])];
-    next[index] = { ...next[index], caption };
-    setConfig({ ...config, gallery: next });
+    setConfig((prev) => {
+      const next = [...(prev.gallery || [])];
+      next[index] = { ...next[index], caption };
+      return { ...prev, gallery: next };
+    });
   };
 
   const deleteGalleryPhoto = (index) => {
-    const next = (config.gallery || []).filter((_, idx) => idx !== index);
-    setConfig({ ...config, gallery: next });
+    setConfig((prev) => ({
+      ...prev,
+      gallery: (prev.gallery || []).filter((_, idx) => idx !== index)
+    }));
   };
 
-  const addStoryItem = () => {
-    const next = [
-      ...(config.story || []),
-      { id: `story_${Date.now()}`, date: '2025', title: 'Special Moment', desc: 'Share a short memory from your journey together.', image: '' }
-    ];
-    setConfig({ ...config, story: next });
-  };
-
-  const handleStoryImageUpload = async (e, index) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const url = await uploadFileToServer(file, `story_${index}`);
-    if (url) {
-      setConfig((prev) => {
-        const next = [...(prev.story || [])];
-        next[index] = { ...next[index], image: url };
-        return { ...prev, story: next };
-      });
-    }
-    e.target.value = '';
-  };
-
-  const handleStoryChange = (index, field, value) => {
-    const next = [...(config.story || [])];
-    next[index] = { ...next[index], [field]: value };
-    setConfig({ ...config, story: next });
-  };
-
-  const deleteStoryItem = (index) => {
-    const next = (config.story || []).filter((_, idx) => idx !== index);
-    setConfig({ ...config, story: next });
+  const moveSectionOrder = (index, direction) => {
+    setConfig((prev) => {
+      const current = resolveSectionOrder(prev.sectionOrder);
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= current.length) return prev;
+      const next = [...current];
+      [next[index], next[targetIndex]] = [next[targetIndex], next[index]];
+      return { ...prev, sectionOrder: next };
+    });
   };
 
   const handlePrintedCardUpload = async (e) => {
@@ -584,7 +571,7 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
         <div className="lg:col-span-1 space-y-2">
           {[
             { id: 'couple', label: 'Bride & Groom Profile', icon: '💑' },
-            { id: 'story', label: 'Story & Photo Gallery', icon: '📸' },
+            { id: 'story', label: 'Pre-Wedding Photos', icon: '📸' },
             { id: 'printed', label: 'Printed Hardcopy Card', icon: '💌' },
             { id: 'dates', label: 'Dates & Timer', icon: '📅' },
             { id: 'events', label: 'Events Schedule', icon: '🗺️' },
@@ -620,7 +607,7 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
             <div className="mb-6 border-b border-stone-850 pb-4">
               <h2 className="text-xl font-serif tracking-[1px] text-gold-200 font-bold uppercase">
                 {activeTab === 'couple' && 'Bride & Groom Profile'}
-                {activeTab === 'story' && 'Our Story & Photo Gallery'}
+                {activeTab === 'story' && 'Pre-Wedding Photo Gallery'}
                 {activeTab === 'printed' && 'Printed Hardcopy Invitation Card'}
                 {activeTab === 'dates' && 'Dates & Reveal Timer'}
                 {activeTab === 'events' && 'Ceremony Timelines'}
@@ -913,107 +900,10 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
               </div>
             )}
 
-            {/* TAB CONTENT: Story & Photo Gallery */}
+            {/* TAB CONTENT: Pre-Wedding Photo Gallery */}
             {activeTab === 'story' && (
-              <div className="space-y-8 animate-fade-in">
-                {/* Our Story Milestones */}
+              <div className="space-y-6 animate-fade-in">
                 <div className="space-y-4">
-                  <div className="flex flex-wrap justify-between items-center gap-3">
-                    <div className="flex items-center space-x-2">
-                      <input
-                        type="checkbox"
-                        id="storyEnabled"
-                        checked={config.storyEnabled !== false}
-                        onChange={(e) => handleTextChange('storyEnabled', e.target.checked)}
-                        className="accent-gold-500 h-4 w-4 cursor-pointer"
-                      />
-                      <label htmlFor="storyEnabled" className="text-xs text-gold-400 font-bold uppercase tracking-[1.5px] cursor-pointer">
-                        Show &ldquo;Our Story&rdquo; Timeline
-                      </label>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={addStoryItem}
-                      className="px-3 py-1.5 border border-gold-500/50 rounded-lg text-xs font-sans hover:bg-gold-500 hover:text-stone-950 transition cursor-pointer text-gold-400"
-                    >
-                      + Add Milestone
-                    </button>
-                  </div>
-
-                  <div className="space-y-4">
-                    {(config.story || []).map((item, idx) => (
-                      <div key={item.id || idx} className="border border-gold-800/20 rounded-xl p-4 bg-stone-950/30 relative space-y-3">
-                        <button
-                          type="button"
-                          onClick={() => deleteStoryItem(idx)}
-                          className="absolute top-3 right-3 text-xs text-stone-500 hover:text-red-400 cursor-pointer"
-                        >
-                          🗑️ Remove
-                        </button>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pr-20">
-                          <input
-                            type="text"
-                            value={item.date || ''}
-                            onChange={(e) => handleStoryChange(idx, 'date', e.target.value)}
-                            className="border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100 focus:outline-none focus:border-gold-500"
-                            placeholder="Date / Year (e.g. Winter 2023)"
-                          />
-                          <input
-                            type="text"
-                            value={item.title || ''}
-                            onChange={(e) => handleStoryChange(idx, 'title', e.target.value)}
-                            className="border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100 focus:outline-none focus:border-gold-500"
-                            placeholder="Milestone Title (e.g. First Met)"
-                          />
-                        </div>
-                        <textarea
-                          value={item.desc || ''}
-                          onChange={(e) => handleStoryChange(idx, 'desc', e.target.value)}
-                          rows="2"
-                          className="w-full border rounded-lg py-2 px-3 text-sm bg-stone-950 border-gold-800/30 text-gold-100 focus:outline-none focus:border-gold-500 resize-none"
-                          placeholder="Short story description..."
-                        />
-                        <div className="flex flex-wrap items-center gap-3 pt-1">
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => handleStoryImageUpload(e, idx)}
-                            className="hidden"
-                            id={`story-img-upload-${idx}`}
-                          />
-                          <label
-                            htmlFor={`story-img-upload-${idx}`}
-                            className="px-3 py-1.5 border border-dashed rounded-lg text-xs font-sans hover:border-gold-500 hover:text-gold-200 transition bg-stone-950/60 cursor-pointer border-gold-800/30 text-stone-300"
-                          >
-                            {uploadProgress[`story_${idx}`] === 'uploading' ? 'Uploading...' : item.image ? 'Change Photo' : '+ Add Photo'}
-                          </label>
-                          {item.image && (
-                            <div className="flex items-center space-x-2">
-                              <img
-                                src={item.image}
-                                alt={item.title || 'Story preview'}
-                                className="w-10 h-10 rounded object-cover border border-gold-800/30"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => handleStoryChange(idx, 'image', '')}
-                                className="px-2 py-1 text-[10px] uppercase font-bold text-red-400 hover:text-red-300 border border-red-900/30 rounded bg-red-950/20 cursor-pointer"
-                              >
-                                Remove Photo
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                    {(!config.story || config.story.length === 0) && (
-                      <p className="text-xs text-stone-500 italic">No story milestones yet. Click &ldquo;+ Add Milestone&rdquo; to add one.</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Pre-Wedding Photo Gallery */}
-                <div className="border-t border-gold-900/20 pt-6 space-y-4">
                   <div className="flex flex-wrap justify-between items-center gap-3">
                     <div className="flex items-center space-x-2">
                       <input
@@ -1024,7 +914,7 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
                         className="accent-gold-500 h-4 w-4 cursor-pointer"
                       />
                       <label htmlFor="galleryEnabled" className="text-xs text-gold-400 font-bold uppercase tracking-[1.5px] cursor-pointer">
-                        Show Pre-Wedding Photo Gallery
+                        Show Pre-Wedding Photo Carousel
                       </label>
                     </div>
                     <div>
@@ -1043,6 +933,9 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
                       </label>
                     </div>
                   </div>
+                  <p className="text-[11px] text-stone-400">
+                    Photos automatically glide in a smooth left-to-right carousel on phones and laptops. Remember to click <strong className="text-gold-300">Save Changes to Disk</strong> after uploading so guests on all devices see your photos.
+                  </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                     {(config.gallery || []).map((photo, idx) => (
@@ -1281,6 +1174,116 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
                           <div className="text-[10px] text-stone-400">Cream &amp; Antique Gold</div>
                         </div>
                       </button>
+                    </div>
+                  </div>
+
+                  {/* Couple Name Font Theme */}
+                  <div className="border border-gold-900/15 p-5 rounded-xl bg-stone-950/20 space-y-3">
+                    <div>
+                      <label className="block text-xs text-stone-400 font-semibold uppercase">Couple Name Font Style</label>
+                      <p className="text-[11px] text-stone-400 mt-1">
+                        Choose a typography style for the couple&apos;s display names on the lock screen &amp; cover page (switch from Great Vibes if capital letters like &ldquo;A&rdquo; look too small).
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {Object.values(NAME_FONT_PRESETS).map((font) => {
+                        const isSelected = (config.nameFont || 'great-vibes') === font.id;
+                        const ordered = getOrderedCouple(config);
+                        const previewText = `${ordered.first?.firstName || 'Aditya'} & ${ordered.second?.firstName || 'Lipsa'}`;
+                        return (
+                          <button
+                            key={font.id}
+                            type="button"
+                            onClick={() => handleTextChange('nameFont', font.id)}
+                            className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
+                              isSelected
+                                ? 'border-gold-400 bg-gold-500/10 text-gold-100'
+                                : 'border-gold-900/20 bg-stone-950/50 text-stone-300 hover:border-gold-600/40'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-semibold uppercase tracking-wider text-gold-300">
+                                {font.label}
+                              </span>
+                            </div>
+                            <p
+                              className="text-2xl text-gold-100 mt-1.5 leading-snug truncate"
+                              style={{
+                                fontFamily: font.fontFamily,
+                                fontStyle: font.fontStyle,
+                                textTransform: font.textTransform,
+                                letterSpacing: font.letterSpacing,
+                              }}
+                            >
+                              {previewText}
+                            </p>
+                            <span className="text-[10px] text-stone-400 block mt-0.5">{font.description}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Page Section Display Order */}
+                  <div className="border border-gold-900/15 p-5 rounded-xl bg-stone-950/20 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <label className="block text-xs text-stone-400 font-semibold uppercase">
+                          Page Section Order (After Cover Page)
+                        </label>
+                        <p className="text-[11px] text-stone-400 mt-0.5">
+                          Control which section appears first, second, etc. right after the landing cover page.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleTextChange('sectionOrder', DEFAULT_SECTION_ORDER)}
+                        className="px-2.5 py-1 text-[10px] uppercase tracking-wider font-semibold border border-gold-700/40 rounded-lg text-gold-300 hover:border-gold-400 cursor-pointer"
+                      >
+                        Reset Order
+                      </button>
+                    </div>
+                    <div className="space-y-2">
+                      {resolveSectionOrder(config.sectionOrder).map((sectionId, idx, list) => {
+                        const meta = SECTION_DEFINITIONS.find((s) => s.id === sectionId);
+                        if (!meta) return null;
+                        return (
+                          <div
+                            key={sectionId}
+                            className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-gold-900/20 bg-stone-950/50"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span className="w-6 h-6 rounded-full bg-gold-500/15 border border-gold-500/30 text-gold-300 text-xs font-bold flex items-center justify-center shrink-0">
+                                {idx + 1}
+                              </span>
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold text-gold-100 truncate">{meta.label}</div>
+                                <div className="text-[10px] text-stone-400 truncate">{meta.desc}</div>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                onClick={() => moveSectionOrder(idx, -1)}
+                                className="px-2 py-1 text-xs rounded border border-gold-800/40 bg-stone-900 text-gold-200 hover:border-gold-400 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                                title="Move Up"
+                              >
+                                ↑
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === list.length - 1}
+                                onClick={() => moveSectionOrder(idx, 1)}
+                                className="px-2 py-1 text-xs rounded border border-gold-800/40 bg-stone-900 text-gold-200 hover:border-gold-400 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                                title="Move Down"
+                              >
+                                ↓
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
 

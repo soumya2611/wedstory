@@ -57,3 +57,54 @@ export const THEME_PRESETS = {
 };
 
 export const getThemePreset = (presetId) => THEME_PRESETS[presetId] || THEME_PRESETS['royal-gold'];
+
+export const NAME_FONT_PRESETS = {
+  'great-vibes': {
+    id: 'great-vibes',
+    label: 'Royal Script (Great Vibes)',
+    description: 'Flowing classic wedding calligraphy',
+    fontFamily: '"Great Vibes", cursive',
+    fontStyle: 'normal',
+    textTransform: 'none',
+    letterSpacing: '0.02em',
+  },
+  'alex-brush': {
+    id: 'alex-brush',
+    label: 'Tall Calligraphy (Alex Brush)',
+    description: 'Cursive script with crisp tall capital letters',
+    fontFamily: '"Alex Brush", cursive',
+    fontStyle: 'normal',
+    textTransform: 'none',
+    letterSpacing: '0.02em',
+  },
+  'cormorant': {
+    id: 'cormorant',
+    label: 'Regal Editorial (Cormorant)',
+    description: 'Sharp, noble serif italic with strong capitals',
+    fontFamily: '"Cormorant Garamond", Georgia, serif',
+    fontStyle: 'italic',
+    textTransform: 'none',
+    letterSpacing: '0.03em',
+  },
+  'playfair': {
+    id: 'playfair',
+    label: 'Luxury Magazine (Playfair)',
+    description: 'High-contrast modern editorial italic serif',
+    fontFamily: '"Playfair Display", Georgia, serif',
+    fontStyle: 'italic',
+    textTransform: 'none',
+    letterSpacing: '0.02em',
+  },
+  'cinzel': {
+    id: 'cinzel',
+    label: 'Imperial Engraved (Cinzel)',
+    description: 'Bold royal capitals with timeless symmetry',
+    fontFamily: '"Cinzel", Georgia, serif',
+    fontStyle: 'normal',
+    textTransform: 'uppercase',
+    letterSpacing: '0.1em',
+  },
+};
+
+export const getNameFontPreset = (fontId) =>
+  NAME_FONT_PRESETS[fontId] || NAME_FONT_PRESETS['great-vibes'];

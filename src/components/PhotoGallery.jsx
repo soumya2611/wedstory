@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
 
 /**
- * PhotoGallery Component (Pre-Wedding Moments & Interactive Lightbox)
+ * PhotoGallery Component (Pre-Wedding Moments Auto-Looping Left-to-Right Carousel & Lightbox)
  */
 const PhotoGallery = ({ config }) => {
-  const photos = config?.gallery;
+  const rawPhotos = config?.gallery;
+  const photos = Array.isArray(rawPhotos) ? rawPhotos.filter((p) => p && p.url) : [];
   const [selectedIndex, setSelectedIndex] = useState(null);
+  const [isPaused, setIsPaused] = useState(false);
 
-  const hasPhotos = config?.galleryEnabled !== false && Array.isArray(photos) && photos.length > 0;
+  const hasPhotos = config?.galleryEnabled !== false && photos.length > 0;
 
   useEffect(() => {
     if (selectedIndex === null || !hasPhotos) return;
@@ -18,23 +20,50 @@ const PhotoGallery = ({ config }) => {
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [selectedIndex, hasPhotos, photos]);
+  }, [selectedIndex, hasPhotos, photos.length]);
 
   if (!hasPhotos) return null;
 
   const activePhoto = selectedIndex !== null ? photos[selectedIndex] : null;
+  const shouldLoop = photos.length > 1;
+  const loopDurationSec = Math.max(14, photos.length * 5.5);
+
+  const renderSlideCard = (photo, realIndex, keyPrefix) => (
+    <button
+      key={`${keyPrefix}-${photo.id || realIndex}`}
+      type="button"
+      onClick={() => setSelectedIndex(realIndex)}
+      className="group shrink-0 w-[230px] sm:w-[250px] md:w-[270px] text-left rounded-2xl p-2.5 sm:p-3 bg-stone-950/75 border border-gold-700/25 hover:border-gold-400/60 transition-[border-color,transform] duration-300 shadow-[0_12px_30px_rgba(0,0,0,0.45)] cursor-pointer hover:-translate-y-1 focus:outline-none"
+    >
+      <div className="relative overflow-hidden rounded-xl aspect-[4/5] bg-stone-900">
+        <img
+          src={photo.url}
+          alt={photo.caption || `Pre-wedding memory ${realIndex + 1}`}
+          loading="eager"
+          decoding="async"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-stone-950/65 via-transparent to-transparent opacity-60 group-hover:opacity-30 transition-opacity pointer-events-none" />
+      </div>
+      {photo.caption && (
+        <p className="mt-2.5 px-1 text-center font-display italic text-xs sm:text-sm text-gold-200/90 truncate">
+          {photo.caption}
+        </p>
+      )}
+    </button>
+  );
 
   return (
-    <section className="relative w-full max-w-4xl mx-auto px-6 py-16 md:py-20 rounded-3xl royal-glass-card overflow-hidden">
+    <section className="relative w-full max-w-4xl mx-auto px-4 sm:px-6 py-14 md:py-20 rounded-3xl royal-glass-card overflow-hidden">
       {/* Ornate Corner Accents */}
       <div className="absolute top-4 left-4 w-7 h-7 border-t border-l rounded-tl border-gold-400/35 pointer-events-none" />
       <div className="absolute top-4 right-4 w-7 h-7 border-t border-r rounded-tr border-gold-400/35 pointer-events-none" />
       <div className="absolute bottom-4 left-4 w-7 h-7 border-b border-l rounded-bl border-gold-400/35 pointer-events-none" />
       <div className="absolute bottom-4 right-4 w-7 h-7 border-b border-r rounded-br border-gold-400/35 pointer-events-none" />
 
-      <div className="text-center mb-12">
+      <div className="text-center mb-10 sm:mb-12">
         <span className="font-sans text-[10px] tracking-[4px] uppercase text-gold-500/80 font-semibold block mb-2">
-          Cherished Memories
+          Pre-Wedding Moments
         </span>
         <h2 className="text-3xl md:text-4xl font-serif tracking-[4px] gold-text-gradient mb-3">
           OUR MOMENTS
@@ -46,34 +75,59 @@ const PhotoGallery = ({ config }) => {
         </div>
       </div>
 
-      {/* Polaroid-style Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {photos.map((photo, idx) => (
-          <button
-            key={photo.id || idx}
-            type="button"
-            onClick={() => setSelectedIndex(idx)}
-            className={`group text-left rounded-2xl p-3 bg-stone-950/75 border border-gold-700/25 hover:border-gold-400/60 transition-all duration-500 shadow-[0_12px_32px_rgba(0,0,0,0.5)] hover:shadow-[0_16px_40px_rgba(197,168,80,0.2)] cursor-pointer ${
-              idx % 2 === 0 ? 'sm:-rotate-1 hover:rotate-0' : 'sm:rotate-1 hover:rotate-0'
-            } hover:-translate-y-1`}
+      {/* Auto-Looping Left-to-Right Carousel */}
+      {shouldLoop ? (
+        <div
+          className="relative overflow-hidden py-2"
+          style={{
+            maskImage: 'linear-gradient(to right, transparent 0%, black 6%, black 94%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to right, transparent 0%, black 6%, black 94%, transparent 100%)',
+          }}
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onTouchStart={() => setIsPaused(true)}
+          onTouchEnd={() => setIsPaused(false)}
+          onTouchCancel={() => setIsPaused(false)}
+        >
+          <div
+            className="flex w-max animate-gallery-ltr"
+            style={{
+              animationDuration: `${loopDurationSec}s`,
+              animationPlayState: isPaused || selectedIndex !== null ? 'paused' : 'running',
+            }}
           >
-            <div className="relative overflow-hidden rounded-xl aspect-[4/5] bg-stone-900">
-              <img
-                src={photo.url}
-                alt={photo.caption || `Wedding memory ${idx + 1}`}
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-stone-950/70 via-transparent to-transparent opacity-60 group-hover:opacity-30 transition-opacity" />
+            <div className="flex items-stretch gap-4 sm:gap-5 pr-4 sm:pr-5">
+              {photos.map((photo, idx) => renderSlideCard(photo, idx, 'set1'))}
             </div>
-            {photo.caption && (
-              <p className="mt-3 px-1 text-center font-display italic text-xs sm:text-sm text-gold-200/90 truncate">
-                {photo.caption}
-              </p>
-            )}
+            <div className="flex items-stretch gap-4 sm:gap-5 pr-4 sm:pr-5" aria-hidden="true">
+              {photos.map((photo, idx) => renderSlideCard(photo, idx, 'set2'))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex justify-center py-2">
+          {renderSlideCard(photos[0], 0, 'single')}
+        </div>
+      )}
+
+      {/* Carousel Controls & Lightbox Trigger */}
+      <div className="mt-6 flex items-center justify-center gap-3 text-[10px] font-sans uppercase tracking-[2px] text-stone-400">
+        {shouldLoop && (
+          <button
+            type="button"
+            onClick={() => setIsPaused((prev) => !prev)}
+            className="px-3 py-1 rounded-full border border-gold-500/30 bg-stone-950/60 hover:border-gold-400 text-gold-300 transition cursor-pointer"
+          >
+            {isPaused ? '▶ Resume' : '⏸ Pause'}
           </button>
-        ))}
+        )}
+        <button
+          type="button"
+          onClick={() => setSelectedIndex(0)}
+          className="px-3 py-1 rounded-full border border-gold-500/30 bg-stone-950/60 hover:border-gold-400 text-gold-300 transition cursor-pointer"
+        >
+          View Fullscreen ({photos.length})
+        </button>
       </div>
 
       {/* Interactive Lightbox */}

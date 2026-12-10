@@ -1,10 +1,18 @@
 import bgImage from '../assets/wedding_bg.png';
 import { getOrderedCouple } from '../utils/coupleOrder';
+import { getNameFontPreset } from '../utils/themes';
 
 const Cover = ({ config, isPlaying, togglePlay, showAutoPlayPrompt, customBgStyle, hasMusic, isLight = false }) => {
   const showCustomCssOnly = config?.customBgCss && !config?.bgImage;
   const heroImageUrl = config?.bgImage || (!showCustomCssOnly ? bgImage : '');
   const { first, second } = getOrderedCouple(config);
+  const nameFont = getNameFontPreset(config?.nameFont);
+  const nameFontStyle = {
+    fontFamily: nameFont.fontFamily,
+    fontStyle: nameFont.fontStyle,
+    textTransform: nameFont.textTransform,
+    letterSpacing: nameFont.letterSpacing,
+  };
 
   return (
     <section className="relative z-10 w-full min-h-screen flex flex-col justify-between items-center py-14 sm:py-16 px-6 overflow-hidden">
@@ -83,7 +91,10 @@ const Cover = ({ config, isPlaying, togglePlay, showAutoPlayPrompt, customBgStyl
           {config?.cover?.subtitle || 'THE WEDDING INVITATION'}
         </p>
 
-        <h1 className="font-script text-6xl sm:text-7xl md:text-8xl tracking-wide py-2 leading-tight select-none gold-text-gradient drop-shadow-[0_6px_24px_rgba(197,168,80,0.28)] font-bold animate-scale-in">
+        <h1
+          className="text-5xl sm:text-7xl md:text-8xl py-2 leading-tight select-none gold-text-gradient drop-shadow-[0_6px_24px_rgba(197,168,80,0.28)] font-bold animate-scale-in"
+          style={nameFontStyle}
+        >
           {first?.firstName}
         </h1>
 
@@ -95,7 +106,10 @@ const Cover = ({ config, isPlaying, togglePlay, showAutoPlayPrompt, customBgStyl
           <div className="h-[1px] w-14 bg-gradient-to-l from-transparent via-gold-500/50 to-gold-400" />
         </div>
 
-        <h1 className="font-script text-6xl sm:text-7xl md:text-8xl tracking-wide py-2 leading-tight select-none gold-text-gradient drop-shadow-[0_6px_24px_rgba(197,168,80,0.28)] font-bold animate-scale-in">
+        <h1
+          className="text-5xl sm:text-7xl md:text-8xl py-2 leading-tight select-none gold-text-gradient drop-shadow-[0_6px_24px_rgba(197,168,80,0.28)] font-bold animate-scale-in"
+          style={nameFontStyle}
+        >
           {second?.firstName}
         </h1>
 

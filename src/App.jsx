@@ -7,7 +7,6 @@ import CoupleProfile from './components/CoupleProfile';
 import InvitationLetter from './components/InvitationLetter';
 import SideBorders from './components/SideBorders';
 import AmbientBackdrop from './components/AmbientBackdrop';
-import OurStory from './components/OurStory';
 import PhotoGallery from './components/PhotoGallery';
 import RSVP from './components/RSVP';
 import GuestGuide from './components/GuestGuide';
@@ -19,6 +18,7 @@ import bgImage from './assets/wedding_bg.png';
 import defaultConfig from './weddingConfig.json';
 import { API_BASE_URL } from './utils/api';
 import { formatCoupleNames } from './utils/coupleOrder';
+import { resolveSectionOrder } from './utils/sectionOrder';
 
 const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
 
@@ -88,7 +88,7 @@ const ScrollReveal = ({ children }) => {
           observer.unobserve(entry.target);
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
+      { threshold: 0.01, rootMargin: '100px 0px' }
     );
 
     const currentEl = domRef.current;
@@ -175,60 +175,74 @@ const Timeline = ({ events }) => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
-        {events.map((event, index) => (
-          <div
-            key={event.id || index}
-            className="border transition-all duration-500 rounded-2xl p-6 relative overflow-hidden group flex flex-col justify-between bg-stone-950/60 border-gold-700/25 hover:border-gold-400/50 shadow-[0_10px_30px_rgba(0,0,0,0.45)] hover:shadow-[0_12px_36px_rgba(197,168,80,0.16)] hover:-translate-y-1"
-          >
-            {/* Top gold accent shimmer line */}
-            <div className="absolute top-0 left-6 right-6 h-[1px] bg-gradient-to-r from-transparent via-gold-400/40 to-transparent opacity-60 group-hover:opacity-100 transition-opacity" />
-            {/* Background sparkle effect */}
-            <div className="absolute top-[-20%] right-[-10%] w-36 h-36 bg-gold-500/5 rounded-full blur-2xl group-hover:bg-gold-500/15 transition-all duration-500 pointer-events-none" />
-            
-            <div>
-              <div className="flex items-center space-x-3.5 mb-4">
-                <div className="p-3 border rounded-xl group-hover:scale-110 transition-all duration-300 bg-gradient-to-br from-stone-900 to-stone-950 border-gold-500/35 text-gold-400 shadow-[0_0_15px_rgba(197,168,80,0.1)]">
-                  {getEventIcon(event)}
-                </div>
-                <div>
-                  <h3 className="font-serif text-lg md:text-xl font-bold tracking-[1px] text-gold-100 group-hover:text-gold-200 transition-colors">
-                    {event.title}
-                  </h3>
-                  <div className="inline-block text-[10px] font-sans tracking-[1.5px] uppercase text-gold-400/80 font-semibold mt-0.5">
-                    {event.date}
+        {events.map((event, index) => {
+          const hasTime = Boolean(event.time && event.time.trim());
+          const hasVenue = Boolean(event.venue && event.venue.trim());
+          const footerLabel = hasTime && hasVenue ? 'TIME & VENUE' : hasTime ? 'TIME' : hasVenue ? 'VENUE' : '';
+
+          return (
+            <div
+              key={event.id || index}
+              className="border transition-all duration-500 rounded-2xl p-6 relative overflow-hidden group flex flex-col justify-between bg-stone-950/60 border-gold-700/25 hover:border-gold-400/50 shadow-[0_10px_30px_rgba(0,0,0,0.45)] hover:shadow-[0_12px_36px_rgba(197,168,80,0.16)] hover:-translate-y-1"
+            >
+              {/* Top gold accent shimmer line */}
+              <div className="absolute top-0 left-6 right-6 h-[1px] bg-gradient-to-r from-transparent via-gold-400/40 to-transparent opacity-60 group-hover:opacity-100 transition-opacity" />
+              {/* Background sparkle effect */}
+              <div className="absolute top-[-20%] right-[-10%] w-36 h-36 bg-gold-500/5 rounded-full blur-2xl group-hover:bg-gold-500/15 transition-all duration-500 pointer-events-none" />
+              
+              <div>
+                <div className="flex items-center space-x-3.5 mb-4">
+                  <div className="p-3 border rounded-xl group-hover:scale-110 transition-all duration-300 bg-gradient-to-br from-stone-900 to-stone-950 border-gold-500/35 text-gold-400 shadow-[0_0_15px_rgba(197,168,80,0.1)]">
+                    {getEventIcon(event)}
+                  </div>
+                  <div>
+                    <h3 className="font-serif text-lg md:text-xl font-bold tracking-[1px] text-gold-100 group-hover:text-gold-200 transition-colors">
+                      {event.title}
+                    </h3>
+                    <div className="inline-block text-[10px] font-sans tracking-[1.5px] uppercase text-gold-400/80 font-semibold mt-0.5">
+                      {event.date}
+                    </div>
                   </div>
                 </div>
+                <p className="text-xs md:text-sm font-sans leading-relaxed mb-5 text-stone-300/95">
+                  {event.desc}
+                </p>
               </div>
-              <p className="text-xs md:text-sm font-sans leading-relaxed mb-5 text-stone-300/95">
-                {event.desc}
-              </p>
-            </div>
 
-            <div className="border-t pt-4 mt-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-gold-800/25">
-              <div className="flex flex-col">
-                <span className="text-[9px] font-sans tracking-[2px] uppercase text-gold-500/75 font-semibold mb-0.5">
-                  TIME & VENUE
-                </span>
-                <span className="text-xs font-sans font-semibold text-gold-100">{event.time}</span>
-                <span className="text-xs font-sans italic text-stone-400">{event.venue}</span>
-              </div>
-              {event.mapUrl && (
-                <a
-                  href={event.mapUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center space-x-2 border text-xs py-2 px-4 rounded-lg transition-all duration-300 font-sans tracking-[1px] border-gold-500/35 bg-stone-900/60 hover:border-gold-400 hover:bg-gradient-to-r hover:from-gold-500 hover:to-gold-600 hover:text-stone-950 font-semibold text-gold-300 shadow-sm"
-                >
-                  <span>Directions</span>
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                </a>
+              {(footerLabel || event.mapUrl) && (
+                <div className="border-t pt-4 mt-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-gold-800/25">
+                  {footerLabel && (
+                    <div className="flex flex-col">
+                      <span className="text-[9px] font-sans tracking-[2px] uppercase text-gold-500/75 font-semibold mb-0.5">
+                        {footerLabel}
+                      </span>
+                      {hasTime && (
+                        <span className="text-xs font-sans font-semibold text-gold-100">{event.time}</span>
+                      )}
+                      {hasVenue && (
+                        <span className="text-xs font-sans italic text-stone-400">{event.venue}</span>
+                      )}
+                    </div>
+                  )}
+                  {event.mapUrl && (
+                    <a
+                      href={event.mapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center space-x-2 border text-xs py-2 px-4 rounded-lg transition-all duration-300 font-sans tracking-[1px] border-gold-500/35 bg-stone-900/60 hover:border-gold-400 hover:bg-gradient-to-r hover:from-gold-500 hover:to-gold-600 hover:text-stone-950 font-semibold text-gold-300 shadow-sm"
+                    >
+                      <span>Directions</span>
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                    </a>
+                  )}
+                </div>
               )}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
@@ -1209,8 +1223,10 @@ function App() {
 
   const isPrintedCardRoute = hash === '#/printed-card' || hash === '#/hardcopy';
   const showBlessings = config?.blessings?.enabled !== false;
-  const showStory = config?.storyEnabled !== false && Array.isArray(config?.story) && config.story.length > 0;
-  const showGallery = config?.galleryEnabled !== false && Array.isArray(config?.gallery) && config.gallery.length > 0;
+  const showGallery =
+    config?.galleryEnabled !== false &&
+    Array.isArray(config?.gallery) &&
+    config.gallery.some((photo) => photo && photo.url);
   const showPrintedCard =
     config?.printedCard?.enabled !== false &&
     Array.isArray(config?.printedCard?.images) &&
@@ -1226,6 +1242,36 @@ function App() {
     );
   const showRsvp = config?.rsvpEnabled !== false;
   const showInviteActions = (config?.inviteActionsMode || 'both') !== 'none';
+  const hasTimeline = Array.isArray(config?.events) && config.events.length > 0;
+
+  const visibleSections = resolveSectionOrder(config?.sectionOrder)
+    .map((id) => {
+      switch (id) {
+        case 'couple':
+          return { id, node: <CoupleProfile config={config} /> };
+        case 'gallery':
+          return showGallery ? { id, node: <PhotoGallery config={config} /> } : null;
+        case 'blessings':
+          return showBlessings ? { id, node: <Blessings config={config} /> } : null;
+        case 'letter':
+          return { id, node: <InvitationLetter config={config} guestName={guestName} /> };
+        case 'dateReveal':
+          return { id, node: <DateReveal config={config} slug={cardSlug} /> };
+        case 'timeline':
+          return hasTimeline ? { id, node: <Timeline events={config.events} /> } : null;
+        case 'guestGuide':
+          return showGuestGuide ? { id, node: <GuestGuide config={config} /> } : null;
+        case 'rsvp':
+          return showRsvp ? { id, node: <RSVP config={config} guestName={guestName} slug={cardSlug} /> } : null;
+        case 'printedCard':
+          return showPrintedCard ? { id, node: <PrintedCard config={config} guestName={guestName} /> } : null;
+        case 'inviteActions':
+          return showInviteActions ? { id, node: <InviteActions config={config} /> } : null;
+        default:
+          return null;
+      }
+    })
+    .filter(Boolean);
 
   return (
     <div 
@@ -1288,96 +1334,12 @@ function App() {
 
         {/* Scrollable Content Container flowing seamlessly over the unified backdrop */}
         <main className="relative z-10 pb-20 px-4 sm:px-6 space-y-6 md:space-y-10">
-        {/* Couple Profile Section */}
-        <ScrollReveal>
-          <CoupleProfile config={config} />
-        </ScrollReveal>
-
-        {showStory && (
-          <>
-            <SectionDivider />
-            <ScrollReveal>
-              <OurStory config={config} />
-            </ScrollReveal>
-          </>
-        )}
-
-        {showGallery && (
-          <>
-            <SectionDivider />
-            <ScrollReveal>
-              <PhotoGallery config={config} />
-            </ScrollReveal>
-          </>
-        )}
-
-        {showBlessings && (
-          <>
-            <SectionDivider />
-            <ScrollReveal>
-              <Blessings config={config} />
-            </ScrollReveal>
-          </>
-        )}
-
-        <SectionDivider />
-
-        {/* Invitation Letter Section */}
-        <ScrollReveal>
-          <InvitationLetter config={config} guestName={guestName} />
-        </ScrollReveal>
-
-        <SectionDivider />
-
-        {/* Date Reveal Section */}
-        <ScrollReveal>
-          <DateReveal config={config} slug={cardSlug} />
-        </ScrollReveal>
-
-        <SectionDivider />
-
-        {/* Event Schedule Timeline Section */}
-        <ScrollReveal>
-          <Timeline events={config.events} />
-        </ScrollReveal>
-
-        {showGuestGuide && (
-          <>
-            <SectionDivider />
-            <ScrollReveal>
-              <GuestGuide config={config} />
-            </ScrollReveal>
-          </>
-        )}
-
-        {showRsvp && (
-          <>
-            <SectionDivider />
-            <ScrollReveal>
-              <RSVP config={config} guestName={guestName} slug={cardSlug} />
-            </ScrollReveal>
-          </>
-        )}
-
-        {showPrintedCard && (
-          <>
-            <SectionDivider />
-            <ScrollReveal>
-              <PrintedCard config={config} guestName={guestName} />
-            </ScrollReveal>
-          </>
-        )}
-
-        {showInviteActions && (
-          <>
-            <SectionDivider />
-
-            {/* Save Date & Share Actions */}
-            <ScrollReveal>
-              <InviteActions config={config} />
-            </ScrollReveal>
-          </>
-        )}
+        {visibleSections.map((section, idx) => (
+          <div key={section.id}>
+            {idx > 0 && <SectionDivider />}
+            <ScrollReveal>{section.node}</ScrollReveal>
+          </div>
+        ))}
 
         {/* Footer Credit */}
         <footer className="text-center pt-14 pb-6 px-4 select-none space-y-4">
