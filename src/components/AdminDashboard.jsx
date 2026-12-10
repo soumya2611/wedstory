@@ -115,6 +115,46 @@ const AdminDashboard = ({ initialConfig, onSaveConfig, slug = 'default' }) => {
   const uploadFileToServer = async (file, progressKey) => {
     setUploadProgress((prev) => ({ ...prev, [progressKey]: 'uploading' }));
     try {
+      // 1. Try direct browser-to-Cloudinary signed upload (bypasses Vercel's 4.5MB body cap for MP3s & photos)
+      try {
+        const sigRes = await fetch(`${API_BASE_URL}/api/upload-signature`, {
+          headers: { Authorization: `Bearer ${authToken}` }
+        });
+        if (sigRes.status === 401) {
+          handleLogout('Session expired. Please log in again.');
+          return null;
+        }
+        if (sigRes.ok) {
+          const sig = await sigRes.json();
+          if (sig?.success && sig.signature && sig.cloudName && sig.apiKey) {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('api_key', sig.apiKey);
+            formData.append('timestamp', String(sig.timestamp));
+            formData.append('signature', sig.signature);
+            formData.append('folder', sig.folder || 'wedding_invitation');
+
+            const cloudRes = await fetch(
+              `https://api.cloudinary.com/v1_1/${sig.cloudName}/auto/upload`,
+              { method: 'POST', body: formData }
+            );
+            const cloudData = await cloudRes.json();
+            if (!cloudRes.ok || !cloudData?.secure_url) {
+              throw new Error(cloudData?.error?.message || 'Cloudinary upload failed');
+            }
+            showToast(`${file.name} uploaded successfully!`, 'success');
+            setUploadProgress((prev) => ({ ...prev, [progressKey]: 'done' }));
+            return cloudData.secure_url;
+          }
+        }
+      } catch (directErr) {
+        // Only fall back to /api/upload-file when /api/upload-signature isn't available (e.g. local Vite dev)
+        if (directErr?.message?.includes('Cloudinary')) {
+          throw directErr;
+        }
+      }
+
+      // 2. Fallback: base64 upload via /api/upload-file (local Vite dev middleware or legacy server)
       const sanitizedName = file.name.replace(/[^a-zA-Z0-9_.-]/g, '');
       const uniqueName = `${progressKey.replace(/\./g, '_')}_${Date.now()}_${sanitizedName}`;
 
