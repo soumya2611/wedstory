@@ -881,9 +881,10 @@ function App() {
   const searchParams = new URLSearchParams(window.location.search);
   const guestName = (searchParams.get('to') || searchParams.get('guest') || '').trim();
   const cardSlug = getCardSlug();
+  const hasRemoteApi = Boolean(API_BASE_URL) || import.meta.env.PROD;
   const [config, setConfig] = useState(() => getCachedConfig(cardSlug) || defaultConfig);
   const [isSyncingInitialConfig, setIsSyncingInitialConfig] = useState(
-    () => Boolean(API_BASE_URL) && !getCachedConfig(cardSlug)
+    () => hasRemoteApi && !getCachedConfig(cardSlug)
   );
   const [slowServerNotice, setSlowServerNotice] = useState(false);
 
@@ -955,11 +956,11 @@ function App() {
       }
     }, 4000);
 
-    // Fetch fresh database config with retries so sleeping free-tier servers wake cleanly
+    // Fetch fresh database config with retries so cold starts or spotty mobile networks sync reliably
     const fetchConfig = async () => {
       const slugParam = cardSlug !== 'default' ? `?slug=${encodeURIComponent(cardSlug)}` : '';
-      const maxAttempts = API_BASE_URL ? 5 : 1;
-      const retryDelays = [1500, 2500, 4000, 5000];
+      const maxAttempts = hasRemoteApi ? 4 : 1;
+      const retryDelays = [1000, 2000, 3500];
 
       for (let attempt = 0; attempt < maxAttempts; attempt++) {
         if (cancelled) return;
@@ -1020,7 +1021,7 @@ function App() {
       if (retryTimerId) clearTimeout(retryTimerId);
       if (activeController) activeController.abort();
     };
-  }, [hash, cardSlug]);
+  }, [hash, cardSlug, hasRemoteApi]);
 
   useEffect(() => {
     document.title = config?.pageTitle || 'Wedding Invitation';
