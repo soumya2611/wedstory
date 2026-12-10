@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { getOrderedCouple } from '../utils/coupleOrder';
-import { getNameFontPreset } from '../utils/themes';
+import { getNameFontPreset, getThemePreset } from '../utils/themes';
 
 // Floating Golden Dust Particle Field
 const GoldDust = () => {
@@ -136,6 +136,8 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
 
   const { first, second } = getOrderedCouple(config);
   const nameFont = getNameFontPreset(config?.nameFont);
+  const activeTheme = getThemePreset(config?.themePreset);
+  const doorBackground = isLight ? activeTheme.doorLightBg : activeTheme.doorDarkBg;
 
   return (
     <div
@@ -199,10 +201,9 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
       {/* LEFT PALACE DOOR */}
       <div
         className={`absolute left-0 top-0 w-1/2 h-full border-r transition-transform duration-[1200ms] ease-in-out will-change-transform z-20 overflow-hidden ${
-          isLight
-            ? 'border-gold-600/35 bg-gradient-to-br from-[#fffcf6] via-[#faf0dc] to-[#f1e1c3]'
-            : 'border-stone-800 bg-stone-950'
+          isLight ? 'border-gold-600/35' : 'border-stone-800'
         } ${isOpened ? '-translate-x-full' : 'translate-x-0'}`}
+        style={{ background: doorBackground }}
       >
         {/* Blurred Custom Background Image Layer */}
         {config?.envelopeBg && (
@@ -290,10 +291,9 @@ const Envelope = ({ config, onUnlock, onOpen, hasEnvelopeMusic, guestName, isLig
       {/* RIGHT PALACE DOOR */}
       <div
         className={`absolute right-0 top-0 w-1/2 h-full border-l transition-transform duration-[1200ms] ease-in-out will-change-transform z-20 overflow-hidden ${
-          isLight
-            ? 'border-gold-600/35 bg-gradient-to-bl from-[#fffcf6] via-[#faf0dc] to-[#f1e1c3]'
-            : 'border-stone-800 bg-stone-950'
+          isLight ? 'border-gold-600/35' : 'border-stone-800'
         } ${isOpened ? 'translate-x-full' : 'translate-x-0'}`}
+        style={{ background: doorBackground }}
       >
         {/* Blurred Custom Background Image Layer */}
         {config?.envelopeBg && (

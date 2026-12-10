@@ -911,7 +911,7 @@ function App() {
     : config?.customBgCss
       ? parseBgCssToStyle(config.customBgCss, config.customBgColor)
       : config?.themePreset
-        ? { backgroundImage: activeTheme.cssPattern }
+        ? { backgroundImage: isLight ? activeTheme.lightCssPattern : activeTheme.cssPattern }
         : { backgroundImage: `url(${currentBgImage})` };
 
   const hasEnvelopeMusic = isLockscreenEnabled && !!currentLockscreen;
@@ -1028,8 +1028,8 @@ function App() {
 
   useEffect(() => {
     document.documentElement.style.backgroundColor =
-      hash === '#/admin' ? '#121110' : isLight ? '#faf4e8' : '#121110';
-  }, [hash, isLight]);
+      hash === '#/admin' ? '#121110' : isLight ? activeTheme.lightBaseBg : activeTheme.baseBg;
+  }, [hash, isLight, activeTheme.lightBaseBg, activeTheme.baseBg]);
 
   const handleSaveConfig = (newConfig) => {
     setConfig(newConfig);
@@ -1277,7 +1277,10 @@ function App() {
     <div 
       data-theme={colorMode}
       className="invitation-root relative min-h-screen text-stone-200 overflow-x-hidden selection:bg-gold-500 selection:text-stone-950"
-      style={{ backgroundColor: resolveColor(config.customBgColor) || (isLight ? '#faf4e8' : activeTheme.baseBg) || '#0c0a09' }}
+      style={{
+        backgroundColor: resolveColor(config.customBgColor) || (isLight ? activeTheme.lightBaseBg : activeTheme.baseBg) || '#0c0a09',
+        '--theme-card-border': activeTheme.cardAccentBorder,
+      }}
     >
       {/* Top Scroll Progress Gold Thread */}
       {!isPrintedCardRoute && <ScrollProgress />}

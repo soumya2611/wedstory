@@ -42,25 +42,23 @@ const AmbientBackdrop = ({ bgStyle, hasImageBg, themePreset = 'royal-gold', part
       <div
         className={`absolute inset-0 transition-opacity duration-700 ${
           hasImageBg
-            ? `bg-cover bg-center bg-no-repeat scale-105 blur-[6px] md:blur-[14px] ${isLight ? 'opacity-20' : 'opacity-45'}`
-            : isLight
-              ? 'opacity-30'
-              : ''
+            ? `bg-cover bg-center bg-no-repeat scale-105 blur-[6px] md:blur-[14px] ${isLight ? 'opacity-25' : 'opacity-45'}`
+            : ''
         }`}
         style={bgStyle}
       />
 
-      {/* Deep obsidian (dark) or warm ivory pearl (light) vignette */}
+      {/* Deep obsidian (dark) or soft tinted pearl (light) vignette */}
       <div
         className="absolute inset-0"
         style={{
           background: isLight
             ? hasImageBg
-              ? 'radial-gradient(ellipse at 50% 25%, rgba(255, 251, 242, 0.72) 0%, rgba(249, 241, 226, 0.9) 70%, rgba(243, 231, 209, 0.96) 100%)'
-              : 'radial-gradient(ellipse at 50% 25%, rgba(255, 252, 246, 0.78) 0%, rgba(249, 241, 227, 0.92) 75%, rgba(242, 229, 206, 0.97) 100%)'
+              ? 'radial-gradient(ellipse at 50% 25%, rgba(255, 255, 255, 0.35) 0%, rgba(255, 252, 246, 0.58) 70%, rgba(250, 245, 236, 0.72) 100%)'
+              : 'radial-gradient(ellipse at 50% 25%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.38) 75%, rgba(250, 246, 240, 0.52) 100%)'
             : hasImageBg
-              ? 'radial-gradient(ellipse at 50% 25%, rgba(18, 15, 12, 0.52) 0%, rgba(12, 10, 9, 0.86) 70%, rgba(8, 7, 6, 0.96) 100%)'
-              : 'radial-gradient(ellipse at 50% 25%, rgba(18, 15, 12, 0.22) 0%, rgba(12, 10, 9, 0.62) 75%, rgba(8, 7, 6, 0.84) 100%)',
+              ? 'radial-gradient(ellipse at 50% 25%, rgba(18, 15, 12, 0.45) 0%, rgba(12, 10, 9, 0.80) 70%, rgba(8, 7, 6, 0.92) 100%)'
+              : 'radial-gradient(ellipse at 50% 25%, rgba(18, 15, 12, 0.15) 0%, rgba(12, 10, 9, 0.48) 75%, rgba(8, 7, 6, 0.72) 100%)',
         }}
       />
 
@@ -68,21 +66,21 @@ const AmbientBackdrop = ({ bgStyle, hasImageBg, themePreset = 'royal-gold', part
       <div
         className="absolute -top-[18%] left-[12%] w-[420px] h-[420px] md:w-[520px] md:h-[520px] rounded-full md:blur-3xl animate-aurora"
         style={{
-          background: `radial-gradient(circle, ${theme.orb1} 0%, transparent 70%)`,
+          background: `radial-gradient(circle, ${isLight ? theme.lightOrb1 : theme.orb1} 0%, transparent 70%)`,
         }}
       />
       <div
         className="absolute top-[38%] -right-[10%] w-[360px] h-[360px] md:w-[460px] md:h-[460px] rounded-full md:blur-3xl animate-aurora"
         style={{
           animationDelay: '4s',
-          background: `radial-gradient(circle, ${theme.orb2} 0%, transparent 70%)`,
+          background: `radial-gradient(circle, ${isLight ? theme.lightOrb2 : theme.orb2} 0%, transparent 70%)`,
         }}
       />
       <div
         className="absolute -bottom-[15%] left-[20%] w-[420px] h-[420px] md:w-[540px] md:h-[540px] rounded-full md:blur-3xl animate-aurora"
         style={{
           animationDelay: '8s',
-          background: `radial-gradient(circle, ${theme.orb3} 0%, transparent 70%)`,
+          background: `radial-gradient(circle, ${isLight ? theme.lightOrb3 : theme.orb3} 0%, transparent 70%)`,
         }}
       />
 

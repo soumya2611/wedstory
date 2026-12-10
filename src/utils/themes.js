@@ -3,56 +3,101 @@ export const THEME_PRESETS = {
     id: 'royal-gold',
     label: 'Royal Velvet & Gold',
     swatch: 'linear-gradient(135deg, #c5a850, #78350f, #0c0a09)',
-    orb1: 'rgba(197, 168, 80, 0.16)',
-    orb2: 'rgba(180, 83, 9, 0.14)',
-    orb3: 'rgba(197, 168, 80, 0.11)',
+    orb1: 'rgba(197, 168, 80, 0.22)',
+    orb2: 'rgba(180, 83, 9, 0.18)',
+    orb3: 'rgba(197, 168, 80, 0.16)',
+    lightOrb1: 'rgba(212, 168, 67, 0.28)',
+    lightOrb2: 'rgba(180, 120, 40, 0.20)',
+    lightOrb3: 'rgba(217, 179, 92, 0.22)',
     baseBg: '#0c0a09',
+    lightBaseBg: '#faf4e8',
+    doorDarkBg: 'linear-gradient(135deg, #161310 0%, #0c0a09 60%, #1c1610 100%)',
+    doorLightBg: 'linear-gradient(135deg, #fffcf6 0%, #faf0dc 55%, #f1e1c3 100%)',
+    cardAccentBorder: 'rgba(197, 168, 80, 0.28)',
     cssPattern:
-      'radial-gradient(ellipse 80% 55% at 50% 0%, rgba(197, 168, 80, 0.16), transparent 70%), radial-gradient(circle at 80% 80%, rgba(146, 64, 14, 0.12), transparent 55%)'
+      'radial-gradient(ellipse 80% 55% at 50% 0%, rgba(197, 168, 80, 0.22), transparent 70%), radial-gradient(circle at 80% 80%, rgba(146, 64, 14, 0.16), transparent 55%)',
+    lightCssPattern:
+      'radial-gradient(ellipse 85% 60% at 50% 0%, rgba(197, 168, 80, 0.26), transparent 70%), radial-gradient(circle at 80% 80%, rgba(180, 125, 35, 0.18), transparent 58%)'
   },
   'crimson-sindoor': {
     id: 'crimson-sindoor',
     label: 'Crimson Sindoor',
     swatch: 'linear-gradient(135deg, #dc2626, #7f1d1d, #140808)',
-    orb1: 'rgba(220, 38, 38, 0.18)',
-    orb2: 'rgba(245, 158, 11, 0.14)',
-    orb3: 'rgba(153, 27, 27, 0.16)',
-    baseBg: '#120808',
+    orb1: 'rgba(220, 38, 38, 0.24)',
+    orb2: 'rgba(245, 158, 11, 0.18)',
+    orb3: 'rgba(153, 27, 27, 0.22)',
+    lightOrb1: 'rgba(220, 38, 38, 0.22)',
+    lightOrb2: 'rgba(245, 158, 11, 0.18)',
+    lightOrb3: 'rgba(185, 28, 28, 0.18)',
+    baseBg: '#140708',
+    lightBaseBg: '#fdf2f2',
+    doorDarkBg: 'linear-gradient(135deg, #230a0d 0%, #140708 60%, #2c0d11 100%)',
+    doorLightBg: 'linear-gradient(135deg, #fff7f7 0%, #fce6e6 55%, #f6d1d1 100%)',
+    cardAccentBorder: 'rgba(220, 78, 78, 0.34)',
     cssPattern:
-      'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(185, 28, 28, 0.22), transparent 70%), radial-gradient(circle at 20% 85%, rgba(217, 119, 6, 0.12), transparent 55%)'
+      'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(185, 28, 28, 0.30), transparent 70%), radial-gradient(circle at 20% 85%, rgba(217, 119, 6, 0.18), transparent 55%)',
+    lightCssPattern:
+      'radial-gradient(ellipse 85% 60% at 50% 0%, rgba(220, 38, 38, 0.20), transparent 70%), radial-gradient(circle at 20% 85%, rgba(217, 119, 6, 0.16), transparent 58%)'
   },
   'blush-floral': {
     id: 'blush-floral',
     label: 'Blush Rose & Champagne',
     swatch: 'linear-gradient(135deg, #f472b6, #831843, #140b12)',
-    orb1: 'rgba(244, 114, 182, 0.16)',
-    orb2: 'rgba(251, 191, 36, 0.12)',
-    orb3: 'rgba(190, 24, 93, 0.15)',
-    baseBg: '#120a10',
+    orb1: 'rgba(244, 114, 182, 0.22)',
+    orb2: 'rgba(251, 191, 36, 0.16)',
+    orb3: 'rgba(190, 24, 93, 0.20)',
+    lightOrb1: 'rgba(236, 72, 153, 0.22)',
+    lightOrb2: 'rgba(245, 158, 11, 0.16)',
+    lightOrb3: 'rgba(190, 24, 93, 0.18)',
+    baseBg: '#140910',
+    lightBaseBg: '#fdf2f7',
+    doorDarkBg: 'linear-gradient(135deg, #240c1a 0%, #140910 60%, #2b0f20 100%)',
+    doorLightBg: 'linear-gradient(135deg, #fff8fb 0%, #fce8f2 55%, #f6d4e4 100%)',
+    cardAccentBorder: 'rgba(236, 100, 165, 0.34)',
     cssPattern:
-      'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(236, 72, 153, 0.18), transparent 70%), radial-gradient(circle at 85% 75%, rgba(217, 119, 6, 0.12), transparent 55%)'
+      'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(236, 72, 153, 0.26), transparent 70%), radial-gradient(circle at 85% 75%, rgba(217, 119, 6, 0.16), transparent 55%)',
+    lightCssPattern:
+      'radial-gradient(ellipse 85% 60% at 50% 0%, rgba(236, 72, 153, 0.20), transparent 70%), radial-gradient(circle at 85% 75%, rgba(217, 119, 6, 0.15), transparent 58%)'
   },
   'emerald-palace': {
     id: 'emerald-palace',
     label: 'Emerald Palace',
     swatch: 'linear-gradient(135deg, #10b981, #064e3b, #07120e)',
-    orb1: 'rgba(16, 185, 129, 0.16)',
-    orb2: 'rgba(197, 168, 80, 0.14)',
-    orb3: 'rgba(4, 120, 87, 0.15)',
-    baseBg: '#07110d',
+    orb1: 'rgba(16, 185, 129, 0.24)',
+    orb2: 'rgba(197, 168, 80, 0.18)',
+    orb3: 'rgba(4, 120, 87, 0.22)',
+    lightOrb1: 'rgba(16, 185, 129, 0.24)',
+    lightOrb2: 'rgba(197, 168, 80, 0.16)',
+    lightOrb3: 'rgba(5, 150, 105, 0.20)',
+    baseBg: '#06130e',
+    lightBaseBg: '#eef8f3',
+    doorDarkBg: 'linear-gradient(135deg, #09241a 0%, #06130e 60%, #0c2b20 100%)',
+    doorLightBg: 'linear-gradient(135deg, #f5fcf9 0%, #e1f4eb 55%, #cce9dc 100%)',
+    cardAccentBorder: 'rgba(16, 185, 129, 0.36)',
     cssPattern:
-      'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(16, 185, 129, 0.18), transparent 70%), radial-gradient(circle at 15% 80%, rgba(197, 168, 80, 0.12), transparent 55%)'
+      'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(16, 185, 129, 0.28), transparent 70%), radial-gradient(circle at 15% 80%, rgba(197, 168, 80, 0.16), transparent 55%)',
+    lightCssPattern:
+      'radial-gradient(ellipse 85% 60% at 50% 0%, rgba(16, 185, 129, 0.24), transparent 70%), radial-gradient(circle at 15% 80%, rgba(5, 150, 105, 0.16), transparent 58%)'
   },
   'midnight-sapphire': {
     id: 'midnight-sapphire',
     label: 'Midnight Sapphire',
     swatch: 'linear-gradient(135deg, #8b5cf6, #312e81, #090814)',
-    orb1: 'rgba(139, 92, 246, 0.2)',
-    orb2: 'rgba(197, 168, 80, 0.13)',
-    orb3: 'rgba(59, 130, 246, 0.14)',
-    baseBg: '#090812',
+    orb1: 'rgba(139, 92, 246, 0.26)',
+    orb2: 'rgba(197, 168, 80, 0.16)',
+    orb3: 'rgba(59, 130, 246, 0.20)',
+    lightOrb1: 'rgba(124, 58, 237, 0.22)',
+    lightOrb2: 'rgba(197, 168, 80, 0.15)',
+    lightOrb3: 'rgba(59, 130, 246, 0.20)',
+    baseBg: '#080814',
+    lightBaseBg: '#f2f2fc',
+    doorDarkBg: 'linear-gradient(135deg, #121029 0%, #080814 60%, #171434 100%)',
+    doorLightBg: 'linear-gradient(135deg, #f8f8ff 0%, #e9e9fc 55%, #d9d9f7 100%)',
+    cardAccentBorder: 'rgba(139, 92, 246, 0.34)',
     cssPattern:
-      'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(139, 92, 246, 0.22), transparent 70%), radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.12), transparent 55%)'
+      'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(139, 92, 246, 0.28), transparent 70%), radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.18), transparent 55%)',
+    lightCssPattern:
+      'radial-gradient(ellipse 85% 60% at 50% 0%, rgba(124, 58, 237, 0.22), transparent 70%), radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.16), transparent 58%)'
   }
 };
 

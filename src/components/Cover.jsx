@@ -30,7 +30,7 @@ const Cover = ({ config, isPlaying, togglePlay, showAutoPlayPrompt, customBgStyl
         />
       ) : (
         <div
-          className={`absolute inset-0 pointer-events-none ${isLight ? 'opacity-30' : 'opacity-60'}`}
+          className={`absolute inset-0 pointer-events-none ${isLight ? 'opacity-85' : 'opacity-75'}`}
           style={{
             ...customBgStyle,
             maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.5) 65%, transparent 100%)',
